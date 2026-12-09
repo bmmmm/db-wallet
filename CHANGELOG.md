@@ -3,6 +3,47 @@
 Neueste zuerst. Wie man auf eine neue Version kommt, steht im README unter
 [Update](README.md#update).
 
+## 2026-12-09 · Fehlersuche: Codes, Tabs und Links
+
+Ein Korrektur-Update aus einer gezielten Fehlersuche (`docs/bughunt-plan.md`).
+Die Daten bleiben, wie sie waren; ein paar Regeln werden strenger.
+
+### Geändert
+
+- **Action Codes buchen nie mehr als eine Buchung von Hand:** Trinken bis 99,
+  Guthaben bis 999 (global: Trinken bis 99, Guthaben bis 100). Das Formular lehnt
+  mehr ab, statt still zu kürzen, und fragt ab 20 Getränken nach. Ein älterer Code
+  darüber bleibt gespeichert, bucht aber erst nach dem Bearbeiten wieder; ein
+  gedrucktes `#acg:` mit 100 Getränken gilt nicht mehr.
+- **Bearbeiten erneuert den Code auf allen Geräten:** Ein Import übernimmt bei einem
+  neueren Code auch den Key. Der alte QR bucht danach auch auf dem Zweitgerät nicht
+  mehr.
+- **Links ohne Prüfsumme werden abgelehnt.** Betrifft nur Exporte aus Apps von vor
+  dem 2026-06-21; für sie bleibt das JSON-Backup.
+- **Gelöschte Codes bleiben gelöscht:** Das Gerät merkt sich bis zu 1000
+  Löschungen, das JSON-Backup alle, der QR-Link weiter die 50 neuesten.
+- **Die Mengenfelder** nehmen nur ganze positive Zahlen („2.5“, „1e2“, „0“ →
+  „Ungültige Menge.“).
+- **Die Import-Vorschau** zeigt kein „v2“ mehr.
+
+### Korrigiert
+
+- **Zwei Tabs:** Ein veralteter Tab setzt einen neueren Code-Key oder ein neueres
+  Gerätesymbol nicht mehr zurück, legt ein anderswo gelöschtes Wallet nicht neu an
+  und schreibt nach einem Wallet-Wechsel nichts mehr ins falsche Wallet
+  (Formulare, Rückfragen, Export werden verworfen).
+- **Bearbeiten im Verlauf** prüft die Bezahlgrenze mit der neuen Menge; „Rückgängig“
+  fragt nur noch nach einer echten Löschung nach.
+- **Ein Hash-Wechsel während eines Imports** (ein Wallet-Link, ein gescannter Code)
+  geht nicht mehr verloren.
+- **Zurücksetzen** vergibt keine Event-ID doppelt; Edits ordnen sich auf jedem Gerät
+  gleich, auch nach einer v1-Migration; ein Zeitstempel jenseits des gültigen
+  Bereichs wird begrenzt.
+- **Kleinere Fälle:** reservierte Namen wie „theme“ landen immer im selben Wallet,
+  der eigene Export ist kein Sync-Partner, die Raw-Ansicht folgt jeder Speicherung,
+  ein vollständig prozent-kodierter Link wird erkannt, ein kaputter gespeicherter
+  Wert lädt als leeres Wallet, der Service Worker löscht nur eigene Caches.
+
 ## 2026-11-25 · Aufgeräumt, und ein Dutzend Fehler weniger
 
 Ein Aufräum-Update: Alte und doppelte Wege sind entfernt, insgesamt rund 3600

@@ -13,7 +13,9 @@ a push to `main` (docs/upgrade-compat.md).
 
 ## Bughunt 2026-12-09
 
-[`docs/bughunt-plan.md`](docs/bughunt-plan.md): 26 findings (4 S1, 13 S2, 9 S3) in 23
-packages H1.1 to H5.6, nothing fixed yet. Start with H1.1 (the Pages workflow, no app
-release). H2.4 and H4.1 to H4.3 wait for the decisions E8 to E11 listed there. The
-repro scripts are in `docs/bughunt-repro/`.
+[`docs/bughunt-plan.md`](docs/bughunt-plan.md): all 25 packages (H1.1 to H6.2, with
+E8 to E11 decided) are done on branch `t3/implement-wallet-bughunt`, commits in
+§ Fortschritt. Waiting for the go to integrate into `main` (a release: Pages deploys
+after the push). Before it: `node scripts/upgrade-check.js 5e81555`, the full suite,
+and `await dbWalletSelfCheck.run()` in a real browser. The repro scripts are in
+`docs/bughunt-repro/`.

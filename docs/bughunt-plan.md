@@ -48,33 +48,35 @@ brauchen Entscheidungen).
 
 ## Fortschritt
 
-Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
+Beim Abarbeiten hier abhaken und pro Paket den Commit notieren. Dazu: `23e29f0`
+(VERSION `db-wallet-v2-2026-12-09b`, der eine Bump für dieses Release), `684061d`
+(TODO.md „With the next release“), `3eb8763` (E10/E11 im Plan).
 
-- [x] H1.1 Pages-Deploy nur für Pushes auf `main` des eigenen Repos
-- [x] H2.1 Sequenzen ab 2^40 einheitlich behandeln
-- [x] H2.2 Abgleich in `saveWallet`: die neuere Fassung gewinnt
-- [x] H2.3 Obergrenze für `ts`
-- [x] H2.4 Abgeschnittener Codec-2-Link wird abgelehnt (E9)
-- [x] H2.5 Service Worker löscht nur eigene Caches
-- [x] H2.6 Reset übernimmt den Zähler aus dem gespeicherten Stand
-- [x] H3.1 Wallet-Wechsel setzt die Seite zurück
-- [x] H3.2 Export verwirft einen überholten Aufbau
-- [x] H3.3 `acg:`-Hash wird in jedem Zweig entfernt
-- [x] H3.4 Action-Code-Panel bei Speicherfehler
-- [x] H3.5 Undo-Rückfrage nur nach einer echten Löschung
-- [x] H3.6 Bearbeiten von Datum und Menge prüft die Bezahlgrenze
-- [x] H3.7 In einem anderen Tab gelöschtes Wallet
-- [x] H4.1 Widerruf erreicht das Zweitgerät (E8)
-- [x] H4.2 Limits für Action-Code-Buchungen (E10)
-- [x] H4.3 Löschliste: herausgefallene Codes bleiben gelöscht (E11)
-- [x] H5.1 Mengenfeld lehnt ungültige Eingaben ab
-- [x] H5.2 Reservierte Namen fest abbilden
-- [x] H5.3 Kein Sync-Partner aus dem eigenen Export
-- [x] H5.4 Raw-Ansicht nach Gerätewahl, Sync und Export
-- [x] H5.5 Import-Suffix normalisieren
-- [x] H5.6 Vollständig prozent-kodierter Link
-- [x] H6.1 Gespeicherter Wert, der kein Objekt ist
-- [x] H6.2 Hash-Wechsel während eines Imports
+- [x] H1.1 Pages-Deploy nur für Pushes auf `main` des eigenen Repos — `61baa6c`
+- [x] H2.1 Sequenzen ab 2^40 einheitlich behandeln — `43a8ef4`
+- [x] H2.2 Abgleich in `saveWallet`: die neuere Fassung gewinnt — `4ec4911`
+- [x] H2.3 Obergrenze für `ts` — `11d7cf1`
+- [x] H2.4 Abgeschnittener Codec-2-Link wird abgelehnt (E9) — `0d4a984`
+- [x] H2.5 Service Worker löscht nur eigene Caches — `5df68f9`
+- [x] H2.6 Reset übernimmt den Zähler aus dem gespeicherten Stand — `18fddd1`
+- [x] H3.1 Wallet-Wechsel setzt die Seite zurück — `71b704d`
+- [x] H3.2 Export verwirft einen überholten Aufbau — `734b748`
+- [x] H3.3 `acg:`-Hash wird in jedem Zweig entfernt — `0bc04f0`
+- [x] H3.4 Action-Code-Panel bei Speicherfehler — `9c9b462`
+- [x] H3.5 Undo-Rückfrage nur nach einer echten Löschung — `b73570e`
+- [x] H3.6 Bearbeiten von Datum und Menge prüft die Bezahlgrenze — `5b4a6b7`
+- [x] H3.7 In einem anderen Tab gelöschtes Wallet — `7201077`
+- [x] H4.1 Widerruf erreicht das Zweitgerät (E8) — `4d12d88`
+- [x] H4.2 Limits für Action-Code-Buchungen (E10) — `0504c09`
+- [x] H4.3 Löschliste: herausgefallene Codes bleiben gelöscht (E11) — `14e8ca0`
+- [x] H5.1 Mengenfeld lehnt ungültige Eingaben ab — `eea36f4`
+- [x] H5.2 Reservierte Namen fest abbilden — `8c6a002`
+- [x] H5.3 Kein Sync-Partner aus dem eigenen Export — `5462c23`
+- [x] H5.4 Raw-Ansicht nach Gerätewahl, Sync und Export — `e8543df`
+- [x] H5.5 Import-Suffix normalisieren — `db9070b`
+- [x] H5.6 Vollständig prozent-kodierter Link — `a61e826`
+- [x] H6.1 Gespeicherter Wert, der kein Objekt ist — `b72b949`
+- [x] H6.2 Hash-Wechsel während eines Imports — `c958145`
 
 ## Arbeitsregeln
 
@@ -615,22 +617,21 @@ Damit sind alle vier Entscheidungen da, Phase 4 ist frei.
 
 ## Offen geblieben
 
-Nicht geprüft, Kandidaten für eine zweite Runde:
+Zweite Runde (2026-12-09), jeder Punkt am Code oder mit einer Nachstellung geprüft:
 
-- Das echte v1-ID-Format: Entspricht das Präfix dem heutigen Geräteschlüssel, treten
-  die Folgen von H2.1 ohne präparierten Import ein.
-- Doppelte Legacy-IDs in einem v1-Record, und ein gespeicherter Wert, der kein Objekt
-  ist (etwa die JSON-Zahl `5`).
-- `handlingHash` verwirft einen zweiten Hash-Wechsel, solange ein Import läuft. Die
-  Adresszeile weicht dann von der Seite ab, ein `ac:`/`acg:` geht verloren.
-- `deleteEntry`, wenn ein anderer Tab den Eintrag während der Rückfrage bearbeitet.
-- Import-Reihenfolge bei Action Codes mit gleichem `updatedAt`, und der Deckel von
-  10 Codes beim Abgleich zweier Tabs.
-- Sommer- und Winterzeit in `editEntry`.
-- Eine gzip-Bombe in einer echten `DecompressionStream`-Kette.
-- `scripts/make-icons.js --check`, `scripts/upgrade-check.js`.
-- Alles, was einen echten Browser braucht (Layout, Fokus), dazu O1 aus
-  [`open-points.md`](open-points.md).
+| Punkt | Ergebnis |
+|---|---|
+| Echtes v1-ID-Format | Bestätigt, in H2.1 behoben (Sequenzen ab 2^40). |
+| Doppelte Legacy-IDs in einem v1-Record | Kein Paket. Die Migration gibt den Dubletten verschiedene IDs (Kollisions-Bump), ein Tombstone trifft die letzte Kopie; das Ergebnis ist deterministisch. Ein echter v1-Record kommt so nicht zustande, der v1-Merge dedupliziert nach ID. |
+| Gespeicherter Wert, der kein Objekt ist | Bestätigt, H6.1. |
+| `handlingHash` verwirft einen zweiten Hash | Bestätigt, H6.2. |
+| `deleteEntry`, während ein anderer Tab bearbeitet | Kein Paket. Ein Edit behält die Root-ID, die Löschung trifft die bearbeitete Fassung derselben Zeile; „A delete of the root wins over a concurrent edit“ ist so gewollt (CLAUDE.md). Der Fragetext nennt dann die alte Fassung. |
+| Codes mit gleichem `updatedAt` | Kein Paket. Die Reihenfolge ist deterministisch (`updatedAt`, `createdAt`, `id`), ein Gleichstand bleibt lokal; verschiedene Fassungen entstehen nur bei zwei Edits in derselben Millisekunde. |
+| Deckel 10 Codes beim Abgleich zweier Tabs | Kein Paket. Der älteste Code fällt, der Tab meldet es (O3.3, `trimNotice`), nachgestellt mit 9 + je einem neuen Code pro Tab. |
+| Sommer-/Winterzeit in `editEntry` | Kein Paket. In `Europe/Berlin` landet der Eintrag am gewählten Tag; 02:30 am Umstellungstag im März wird 03:30. |
+| gzip-Bombe in echter `DecompressionStream`-Kette | Kein Paket. 200 MB Nullen (204 KB gepackt) brechen nach 20 ms bei 2 MB ab, rund 6 MB RSS; der Import meldet „too-large“. |
+| `make-icons.js --check`, `upgrade-check.js 5e81555` | Beide ohne Befund (rc 0, 21/21 OK). |
+| Echter Browser (Layout, Fokus), O1 | Offen, hier nicht prüfbar. |
 
 ## Anhang: Nachstellungen
 
