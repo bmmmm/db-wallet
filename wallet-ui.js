@@ -669,12 +669,20 @@
     }
 
     let handlingHash = false;
+    // The newest hash that arrived while one was still being handled (an
+    // import decompresses asynchronously): it runs right after, instead of
+    // being dropped (H6.2). Kept as text — the running import rewrites the
+    // address bar silently, so the fragment can't be read back later.
+    let pendingHash = null;
     // Set once the wallet was deleted in another tab (enterRemovedState, H3.7).
     let walletRemoved = false;
     async function handleHashChange() {
       // Deleted elsewhere: the no-wallet listener reloads into a fresh boot.
       if (walletRemoved) return;
-      if (handlingHash) return;
+      if (handlingHash) {
+        pendingHash = window.location.hash.slice(1);
+        return;
+      }
       handlingHash = true;
       try {
         const hash = window.location.hash.slice(1);
@@ -692,7 +700,11 @@
             returnToUserId:
               wallet && typeof wallet.userId === "string" ? wallet.userId : "",
           });
-          if (res && res.redirectedToPreview) return;
+          if (res && res.redirectedToPreview) {
+            // The page leaves for the preview; nothing more runs here.
+            pendingHash = null;
+            return;
+          }
           const next = res && typeof res.userId === "string" ? res.userId : "";
           if (next) {
             await switchToUser(next);
@@ -710,6 +722,13 @@
         }
       } finally {
         handlingHash = false;
+        // In finally: the routes above leave the try with `return`.
+        if (pendingHash !== null && !walletRemoved) {
+          const next = pendingHash;
+          pendingHash = null;
+          replaceHashSilently(next);
+          await handleHashChange();
+        }
       }
     }
     // Returns the handler's promise: the browser ignores it, the Node test

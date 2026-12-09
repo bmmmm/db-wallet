@@ -74,6 +74,7 @@ Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 - [x] H5.5 Import-Suffix normalisieren
 - [x] H5.6 Vollständig prozent-kodierter Link
 - [x] H6.1 Gespeicherter Wert, der kein Objekt ist
+- [x] H6.2 Hash-Wechsel während eines Imports
 
 ## Arbeitsregeln
 
@@ -524,6 +525,15 @@ bei `5`, `"x"` oder `true` (die Seite bootete nicht). Ein Array lud, aber eine B
 meldete Erfolg und ging in `JSON.stringify` verloren. Jetzt zählt so ein Wert wie
 unlesbares JSON: ein leeres Wallet, die nächste Buchung schreibt ein gültiges.
 Abnahme in `tests/p1-1-normalize.test.js`.
+
+### H6.2 Hash-Wechsel während eines Imports
+
+Kam ein Hash-Wechsel an, während ein Import noch entpackte (`handlingHash`), ging er
+ohne Wort verloren: ein `#anna`, ein gescannter `acg:`-Code. Die Seite blieb beim
+importierten Wallet. Jetzt merkt sich `handleHashChange` den neuesten solchen Hash
+als Text (der Import schreibt die Adresszeile still um) und führt ihn danach aus,
+außer der Import verlässt die Seite zur Vorschau. Abnahme in
+`tests/h6-2-hash-queue.test.js`.
 
 ---
 
