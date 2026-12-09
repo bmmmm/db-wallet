@@ -1211,6 +1211,56 @@
     return out;
   }
 
+  // Notes the exporting device as a sync partner (local only; the sync line
+  // reads updatedAt and commonEventCount).
+  function trackSyncPeer(local, remote) {
+    // null-prototype map without prototype-chain keys: peerKey is derived
+    // from the imported deviceId/walletId (see storage.normalizeSyncPeers).
+    local.syncPeers = storage.normalizeSyncPeers(local.syncPeers);
+
+    const peerKeyRaw =
+      remote && typeof remote.deviceId === "string" && !("seq" in remote) // only V2 "sp" extension, not JSON export field
+        ? remote.deviceId.trim()
+        : "";
+    // A "__proto__"/"constructor"/"prototype" deviceId is never a peer key;
+    // fall back to the walletId-derived key like a missing deviceId.
+    let peerKey = storage.isForbiddenMapKey(peerKeyRaw) ? "" : peerKeyRaw;
+    // The own export opened on this device is no sync partner (H5.3): the
+    // sync line would show and turn red after 10 days.
+    if (peerKey && peerKey === getDeviceKey()) return;
+    if (!peerKey) {
+      const wid =
+        remote && typeof remote.walletId === "string" ? remote.walletId : "";
+      peerKey = wid ? "remote-" + wid.slice(0, 8) : "remote-unknown";
+    }
+
+    const existing = Object.prototype.hasOwnProperty.call(
+      local.syncPeers,
+      peerKey,
+    )
+      ? local.syncPeers[peerKey]
+      : null;
+    const peer =
+      existing && typeof existing === "object" && !Array.isArray(existing)
+        ? existing
+        : {};
+
+    if (!peer.label) {
+      peer.label = "Remote";
+    }
+
+    const remoteEvents = Array.isArray(remote && remote.events)
+      ? remote.events
+      : [];
+
+    peer.updatedAt = Date.now();
+    // One-way import: common = remote events (all now in local), not merged
+    // length — otherwise local-only events never show as sync-delta. (The
+    // sync line reads only this and updatedAt.)
+    peer.commonEventCount = Math.min(remoteEvents.length, local.events.length);
+    local.syncPeers[peerKey] = peer;
+  }
+
   function buildImportedWallet(remote) {
     const userId = resolveUserIdForImport(remote);
     const local = loadWallet(userId);
@@ -1349,48 +1399,7 @@
 
     // sync status tracking (local-only)
     try {
-      // null-prototype map without prototype-chain keys: peerKey is derived
-      // from the imported deviceId/walletId (see storage.normalizeSyncPeers).
-      local.syncPeers = storage.normalizeSyncPeers(local.syncPeers);
-
-      const peerKeyRaw =
-        remote && typeof remote.deviceId === "string" && !("seq" in remote) // only V2 "sp" extension, not JSON export field
-          ? remote.deviceId.trim()
-          : "";
-      // A "__proto__"/"constructor"/"prototype" deviceId is never a peer key;
-      // fall back to the walletId-derived key like a missing deviceId.
-      let peerKey = storage.isForbiddenMapKey(peerKeyRaw) ? "" : peerKeyRaw;
-      if (!peerKey) {
-        const wid =
-          remote && typeof remote.walletId === "string" ? remote.walletId : "";
-        peerKey = wid ? "remote-" + wid.slice(0, 8) : "remote-unknown";
-      }
-
-      const existing = Object.prototype.hasOwnProperty.call(
-        local.syncPeers,
-        peerKey,
-      )
-        ? local.syncPeers[peerKey]
-        : null;
-      const peer =
-        existing && typeof existing === "object" && !Array.isArray(existing)
-          ? existing
-          : {};
-
-      if (!peer.label) {
-        peer.label = "Remote";
-      }
-
-      const remoteEvents = Array.isArray(remote && remote.events)
-        ? remote.events
-        : [];
-
-      peer.updatedAt = Date.now();
-      // One-way import: common = remote events (all now in local), not merged
-      // length — otherwise local-only events never show as sync-delta. (The
-      // sync line reads only this and updatedAt.)
-      peer.commonEventCount = Math.min(remoteEvents.length, local.events.length);
-      local.syncPeers[peerKey] = peer;
+      trackSyncPeer(local, remote);
     } catch (e) {
       console.warn("db-wallet: import sync-peer tracking failed", e);
     }

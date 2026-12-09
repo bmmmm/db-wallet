@@ -258,7 +258,7 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   The device picker is one labelled button ("Gerät: wählen") that expands to visible
   text + six `aria-pressed` symbols, no `title` tooltips. The sync line
   (`#sync-status-line`) shows only with a sync partner (`pickActivePeer`, i.e. after
-  an import from another device); red adds a visible "Zum Export" button.
+  an import from another device; the own export opened here adds none, H5.3); red adds a visible "Zum Export" button.
 - **Start page (P4.5/P4.8)** — `index.html`: `<header id="index-header">`, then
   `<main>`: wallet list (`#existing-users-section`, hidden while empty; cards with
   "Öffnen" and a separate `.btn-danger` "Löschen"), "Wallet öffnen oder anlegen",
