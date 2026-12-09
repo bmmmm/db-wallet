@@ -62,7 +62,7 @@ Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 - [x] H3.3 `acg:`-Hash wird in jedem Zweig entfernt
 - [x] H3.4 Action-Code-Panel bei Speicherfehler
 - [x] H3.5 Undo-Rückfrage nur nach einer echten Löschung
-- [ ] H3.6 Bearbeiten von Datum und Menge prüft die Bezahlgrenze
+- [x] H3.6 Bearbeiten von Datum und Menge prüft die Bezahlgrenze
 - [ ] H3.7 In einem anderen Tab gelöschtes Wallet
 - [ ] H4.1 Widerruf erreicht das Zweitgerät (E8)
 - [ ] H4.2 Limits für Action-Code-Buchungen (E10)

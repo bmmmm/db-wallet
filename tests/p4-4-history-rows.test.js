@@ -296,3 +296,42 @@ test("H3.1: a wallet switch closes the open edit form", async () => {
   assert.equal(rows(w).some((li) => editForm(li)), false, "no edit form on anna's rows");
   assert.deepEqual(plain(w.dbWalletStorage.loadWallet("anna").events.map((e) => e.n)), [1]);
 });
+
+// H3.6: a date and amount edit in one step checks the pay boundary with the
+// NEW amount. A pay that settles nothing (its drinks were deleted) lets the
+// old amount pass the probe while the new one changes what is open.
+test("editing date and amount together cannot slip drinks under a pay", () => {
+  const { makeActionsCtx } = require("./actions-ctx");
+  const w = makeEnv({ deviceKey: "devA" });
+  const S = w.dbWalletStorage;
+  const A = w.dbWalletActions;
+  const day0 = new Date();
+  day0.setHours(0, 0, 0, 0);
+  const mon = day0.getTime() - 4 * DAY;
+  const fmt = (ts) => w.dbWalletHelpers.formatDate(ts);
+  const add = (t, n, ts) => {
+    const x = S.loadWallet("anna");
+    const e = S.newEvent(x, t, n);
+    e.ts = ts;
+    assert.equal(S.appendEvents(x, [e]), true);
+    return e;
+  };
+  const d2 = add("d", 2, mon + 9 * 3600e3);
+  add("p", undefined, mon + DAY + 9 * 3600e3);
+  let c = makeActionsCtx(w, S.loadWallet("anna"));
+  assert.equal(A.deleteEntry(c.ctx, d2.id), true);
+  const g = add("g", 3, mon + 2 * DAY + 8 * 3600e3);
+  c = makeActionsCtx(w, S.loadWallet("anna"));
+  assert.equal(A.editEntry(c.ctx, g.id, { date: fmt(mon), amount: "3" }), true, "the credit move is neutral");
+  const d1 = add("d", 1, mon + 3 * DAY + 10 * 3600e3);
+  const before = plain(w.dbWalletSummary.computeSummarySafe(S.loadWallet("anna")));
+
+  c = makeActionsCtx(w, S.loadWallet("anna"));
+  assert.equal(A.editEntry(c.ctx, d1.id, { date: fmt(mon), amount: "5" }), false);
+  assert.match(c.state.alerts.join("\n"), /über eine Bezahlung hinweg/);
+  assert.deepEqual(plain(w.dbWalletSummary.computeSummarySafe(S.loadWallet("anna"))), before, "nothing saved");
+
+  // Amount alone on the same day still works.
+  c = makeActionsCtx(w, S.loadWallet("anna"));
+  assert.equal(A.editEntry(c.ctx, d1.id, { date: fmt(d1.ts), amount: "5" }), true);
+});

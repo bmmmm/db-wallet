@@ -453,42 +453,6 @@
       }
     }
 
-    // Reject moving the entry across a pay ("p") boundary in EITHER direction.
-    // Balance is folded in strict ts order and a pay clamps it to 0, so
-    // relocating an event to the other side of a pay silently re-settles it
-    // (flips paid<->unpaid). A move within the same inter-pay segment is purely
-    // additive and leaves unpaid/credit untouched; if a same-amount move at the
-    // new ts changes them, the new date crossed a pay.
-    //
-    // Drop the WHOLE root chain (not just the visible id) and give the probe
-    // event supersedes=root, otherwise an earlier replacement of the same entry
-    // would resurface and double-count, falsely rejecting every chain edit.
-    if (newTs !== target.ts) {
-      const movedSameAmount = {
-        events: wallet.events
-          .filter((e) => e && helpers.eventRootId(e) !== rootId)
-          .concat([
-            {
-              id: target.id + ".edit-probe",
-              t: target.t,
-              n: target.t === "p" ? undefined : target.n,
-              ts: newTs,
-              supersedes: rootId,
-            },
-          ]),
-      };
-      // Compare both sides through the same code path (computeSummarySafe) so
-      // normalization can't fabricate a spurious diff.
-      const baseline = summaryApi.computeSummarySafe(wallet);
-      const probe = summaryApi.computeSummarySafe(movedSameAmount);
-      if (probe.unpaid !== baseline.unpaid || probe.credit !== baseline.credit) {
-        ctx.dialogAlert(
-          "Das neue Datum verschiebt den Eintrag über eine Bezahlung hinweg und würde bezahlte/offene Getränke verändern. Bearbeitung abgebrochen.",
-        );
-        return false;
-      }
-    }
-
     let newAmount;
     if (target.t !== "p") {
       const parsed = parseCount(v.amount);
@@ -509,6 +473,45 @@
       }
       newAmount = Math.min(parsed, MAX_EVENT_AMOUNT);
     }
+
+    // Reject moving the entry across a pay ("p") boundary in EITHER direction.
+    // Balance is folded in strict ts order and a pay clamps it to 0, so
+    // relocating an event to the other side of a pay silently re-settles it
+    // (flips paid<->unpaid). A move within the same inter-pay segment is purely
+    // additive and leaves unpaid/credit untouched; if the replacement at the
+    // new ts gives other numbers than the same replacement at the old ts, the
+    // new date crossed a pay. Both carry the NEW amount: with the old one a
+    // date+amount edit slipped past a pay that settles nothing (H3.6).
+    //
+    // Drop the WHOLE root chain (not just the visible id) and give the probe
+    // event supersedes=root, otherwise an earlier replacement of the same entry
+    // would resurface and double-count, falsely rejecting every chain edit.
+    if (newTs !== target.ts) {
+      const replacedAt = (ts) => ({
+        events: wallet.events
+          .filter((e) => e && helpers.eventRootId(e) !== rootId)
+          .concat([
+            {
+              id: target.id + ".edit-probe",
+              t: target.t,
+              n: target.t === "p" ? undefined : newAmount,
+              ts,
+              supersedes: rootId,
+            },
+          ]),
+      });
+      // Compare both sides through the same code path (computeSummarySafe) so
+      // normalization can't fabricate a spurious diff.
+      const baseline = summaryApi.computeSummarySafe(replacedAt(target.ts));
+      const probe = summaryApi.computeSummarySafe(replacedAt(newTs));
+      if (probe.unpaid !== baseline.unpaid || probe.credit !== baseline.credit) {
+        ctx.dialogAlert(
+          "Das neue Datum verschiebt den Eintrag über eine Bezahlung hinweg und würde bezahlte/offene Getränke verändern. Bearbeitung abgebrochen.",
+        );
+        return false;
+      }
+    }
+
     if (newTs === target.ts && (target.t === "p" || newAmount === target.n)) {
       notify(ctx, "Keine Änderung.");
       return true;
