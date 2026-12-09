@@ -450,6 +450,8 @@
   // the import all go through this one function: if they disagreed, saveWallet
   // would mistake the difference for a two-tab id collision and re-mint a
   // duplicate on every open.
+  const MAX_TS = 8.64e15;
+
   function normalizeEvent(ev) {
     if (!ev || typeof ev !== "object") return null;
     if (typeof ev.id !== "string" || !ev.id) return null;
@@ -462,7 +464,10 @@
       else out[key] = value;
     };
 
-    if (typeof ev.ts !== "number" || !Number.isFinite(ev.ts) || ev.ts < 0) {
+    // The largest valid Date (8.64e15 ms): a ts above it is as corrupt as a
+    // negative one and made the codec's varint writer throw too (H2.3).
+    const validTs = (v) => Number.isFinite(v) && v >= 0 && v <= MAX_TS;
+    if (typeof ev.ts !== "number" || !validTs(ev.ts)) {
       const parsedTs =
         typeof ev.ts === "string" && ev.ts.trim() !== "" ? Number(ev.ts) : NaN;
       // Keep the event instead of dropping it on a corrupt ts — dropping
@@ -471,7 +476,7 @@
       // A NEGATIVE ts is also clamped to 0: it is a finite number so it would
       // otherwise slip through unnormalized and later make the export codec's
       // unsigned varint writer throw (bricking every QR/link export).
-      patch("ts", Number.isFinite(parsedTs) && parsedTs >= 0 ? parsedTs : 0);
+      patch("ts", validTs(parsedTs) ? parsedTs : 0);
     }
 
     if (ev.t === "p") {

@@ -53,7 +53,7 @@ Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 - [x] H1.1 Pages-Deploy nur für Pushes auf `main` des eigenen Repos
 - [x] H2.1 Sequenzen ab 2^40 einheitlich behandeln
 - [x] H2.2 Abgleich in `saveWallet`: die neuere Fassung gewinnt
-- [ ] H2.3 Obergrenze für `ts`
+- [x] H2.3 Obergrenze für `ts`
 - [ ] H2.4 Abgeschnittener Codec-2-Link wird abgelehnt (E9)
 - [ ] H2.5 Service Worker löscht nur eigene Caches
 - [ ] H2.6 Reset übernimmt den Zähler aus dem gespeicherten Stand

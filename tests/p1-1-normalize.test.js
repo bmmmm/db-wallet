@@ -168,3 +168,22 @@ test("H2.1: an imported own id at 2^53-1 does not freeze the event counter", () 
   for (const id of ids) assert.ok(w.dbWalletHelpers.parseCompactEventId(id).seq < 100, id);
   assert.equal(persisted(w.localStorage, "dora").v, 2);
 });
+
+// H2.3: a ts beyond the largest valid date (8.64e15) is corrupt like a
+// negative one — stored as it is, it made every QR/link export throw.
+test("H2.3: an imported ts beyond the largest date is clamped, the export still works", () => {
+  for (const ts of [1e300, 8.64e15 + 1, "1e300"]) {
+    const w = makeEnv({ deviceKey: "devA" });
+    const S = w.dbWalletStorage;
+    const I = w.dbWalletImportV2;
+    let wal = S.loadWallet("dora");
+    assert.equal(S.appendEvents(wal, [S.newEvent(wal, "d", 1)]), true);
+    I.importRemoteWallet({ userId: "dora", walletId: wal.walletId, v: 2,
+      events: [{ id: "devX.1", t: "d", n: 1, ts }] }, {});
+    wal = S.loadWallet("dora");
+    const ev = wal.events.find((e) => e.id === "devX.1");
+    assert.ok(ev, `ts ${ts}: the event is kept`);
+    assert.equal(ev.ts, 0, `ts ${ts}: clamped like a negative one`);
+    assert.doesNotThrow(() => I.encodeImportV2Bytes(wal, null), `ts ${ts}`);
+  }
+});
