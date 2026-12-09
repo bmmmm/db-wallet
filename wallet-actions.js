@@ -17,6 +17,7 @@
 
   // E5: limits of one booking (wallet.html's amount field has max="99").
   const LIMITS = Object.freeze({ drinkMax: 99, creditMax: 999, drinkConfirmFrom: 20 });
+  const OTHER_WALLET_OPEN = "Inzwischen ist ein anderes Wallet offen — nichts geändert.";
   const SAVE_FAILED_MESSAGE =
     "Speichern fehlgeschlagen — Aktion verworfen (Speicher voll oder blockiert).";
 
@@ -128,7 +129,14 @@
       ctx.dialogAlert(`Höchstens ${LIMITS.drinkMax} Getränke auf einmal.`);
       return false;
     }
+    const userId = ctx.getUserId();
     const book = () => {
+      // During the question the page may have switched to another wallet
+      // (H3.1): the amount was meant for this one.
+      if (ctx.getUserId() !== userId) {
+        notify(ctx, OTHER_WALLET_OPEN);
+        return false;
+      }
       // Read the wallet only now: during the dialog another tab may have
       // replaced it (storage event).
       const wallet = ctx.getWallet();
@@ -279,7 +287,7 @@
       { okLabel: "Alles löschen", danger: true },
       () => {
         if (ctx.getUserId() !== userId) {
-          notify(ctx, "Inzwischen ist ein anderes Wallet offen — nichts geändert.");
+          notify(ctx, OTHER_WALLET_OPEN);
           return false;
         }
         return doReset(ctx, ctx.getWallet(), userId);
@@ -363,7 +371,7 @@
       () => {
         const current = ctx.getWallet();
         if (ctx.getUserId() !== userId) {
-          notify(ctx, "Inzwischen ist ein anderes Wallet offen — nichts geändert.");
+          notify(ctx, OTHER_WALLET_OPEN);
           return false;
         }
         if (!findEntry(current, rootId)) {

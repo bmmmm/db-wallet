@@ -701,6 +701,12 @@
   // a backup first"; a string returned by `run` becomes its new label).
   let confirmPending = null;
 
+  // Drops an open question as declined (a wallet switch: the question was
+  // about the wallet that was open, H3.1).
+  function cancelConfirm() {
+    if (confirmPending) confirmPending(false);
+  }
+
   function confirmDialog(message, opts) {
     const text = String(message == null ? "" : message);
     const o = opts || {};
@@ -841,6 +847,7 @@
     onEnterOrSpace,
     notify,
     confirmDialog,
+    cancelConfirm,
     whenConfirmed,
   };
 })();

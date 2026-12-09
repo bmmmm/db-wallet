@@ -359,5 +359,14 @@
     invalidateCache() {
       rawCache = null;
     },
+    // Another wallet opens in this tab (H3.1): an open edit form, a focus to
+    // restore and the length of the list belonged to the old one — ids repeat
+    // across wallets on one device (devA.1).
+    reset() {
+      editState = null;
+      pendingFocus = null;
+      listLimit = LIST_STEP;
+      rawCache = null;
+    },
   };
 })();

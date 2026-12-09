@@ -557,6 +557,14 @@
         }
       }
 
+      // What was open for the old wallet goes (H3.1): a question, the edit
+      // form, the pay options, the credit form and the typed amount. Not in
+      // handleWalletReloaded — the storage event of the same wallet keeps them.
+      if (typeof helpers.cancelConfirm === "function") helpers.cancelConfirm();
+      if (historyUi && typeof historyUi.reset === "function") historyUi.reset();
+      resetPayUi();
+      resetAmount();
+
       userId = target;
       setLastUserId(userId);
       wallet = loadWallet(userId);

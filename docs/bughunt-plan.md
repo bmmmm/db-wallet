@@ -57,7 +57,7 @@ Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 - [ ] H2.4 Abgeschnittener Codec-2-Link wird abgelehnt (E9)
 - [x] H2.5 Service Worker löscht nur eigene Caches
 - [x] H2.6 Reset übernimmt den Zähler aus dem gespeicherten Stand
-- [ ] H3.1 Wallet-Wechsel setzt die Seite zurück
+- [x] H3.1 Wallet-Wechsel setzt die Seite zurück
 - [ ] H3.2 Export verwirft einen überholten Aufbau
 - [ ] H3.3 `acg:`-Hash wird in jedem Zweig entfernt
 - [ ] H3.4 Action-Code-Panel bei Speicherfehler
@@ -292,6 +292,10 @@ geöffnet war:
   Rückfrage (kleiner Helfer `helpers.cancelConfirm()`).
 - Nicht in `handleWalletReloaded`: Das nutzt auch das `storage`-Event, dort sollen
   Formulare offen bleiben.
+
+**Erledigt.** Abweichung: Dass ein abgeschicktes, aber nach dem Wechsel verstecktes
+Guthaben-Formular bucht, prüft der Test nicht. Ein Nutzer kann ein verstecktes
+Formular nicht absenden; der Test prüft, dass es zu ist und die Eingabe weg.
 
 **Abnahme.** `tests/p4-4-history-rows.test.js`: Formular auf max öffnen, Hash auf anna,
 kein Formular in annas Zeilen. `tests/p4-3-forms.test.js`: Rückfrage offen, Wechsel,

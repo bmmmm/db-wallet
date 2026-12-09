@@ -271,3 +271,28 @@ test("long logs: 200 rows, then 'Ältere anzeigen'", async () => {
   assert.equal(rows(w).length, 250);
   assert.equal(btn($(w, "history-list"), "Ältere anzeigen (50)"), null);
 });
+
+// H3.1: event ids are the device key plus a counter per wallet, so two
+// wallets on one device share their root ids (devA.1). An edit form left open
+// on max must not land on anna's entry of the same id after a switch.
+test("H3.1: a wallet switch closes the open edit form", async () => {
+  const { flushHashChanges } = require("./wallet-page");
+  const w = await bootWalletPage({ hash: "max", seed: (e) => {
+    const S = e.dbWalletStorage;
+    for (const [u, n] of [["max", 2], ["anna", 1]]) {
+      const x = S.loadWallet(u);
+      S.appendEvents(x, [S.newEvent(x, "d", n)]);
+    }
+  } });
+  $(w, "mode-log").click();
+  $(w, "log-edit-toggle").checked = true;
+  $(w, "log-edit-toggle").dispatch("change");
+  btn(rows(w)[0], "Bearbeiten").click();
+  inputOf(editForm(rows(w)[0]), "number").value = "7";
+  w.location.hash = "#anna";
+  await flushHashChanges(w);
+  assert.equal($(w, "uid").textContent, "anna");
+  assert.ok(rows(w).length > 0);
+  assert.equal(rows(w).some((li) => editForm(li)), false, "no edit form on anna's rows");
+  assert.deepEqual(plain(w.dbWalletStorage.loadWallet("anna").events.map((e) => e.n)), [1]);
+});

@@ -92,7 +92,7 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
 | `theme.js` | Theme-Wahl; schreibt auch `#current-theme-name` bei jedem Wechsel |
 | `wallet-history-ui.js` | Verlaufs-UI: Diagramm/Raw im `<pre>`, „Historie" als Zeilen (`#history-list`, 200 je Schritt) mit Bearbeiten (Inline-Formular) / Löschen pro Eintrag |
 | `wallet-device-ui.js` | Geräte-UI |
-| `wallet-helpers.js` | Shared Helpers (base64url, gzip, IDs, Hashing, `formatDate`/`formatDateTime`, `normalizeUserId`, `drawQrToCanvas` + `loadQrLibrary` (injects `qrcodegen.js` on first use — no page loads it; the action-code panel draws its QRs only while `#action-codes-panel` is open), `downloadBlob` = the one Blob-download path, revokes late (`downloadJson` builds on it); `notify`/`confirmDialog`/`whenConfirmed`; shared UI steps `selectField`, `downloadCanvasPng`, `safeFilePart`, `onEnterOrSpace`; `RESERVED_HASH_PREFIXES`/`isReservedHashPrefix`); canonical event comparator (`cmpEventId`/`compareEventsByTime`) + `DEVICE_SYMBOLS` |
+| `wallet-helpers.js` | Shared Helpers (base64url, gzip, IDs, Hashing, `formatDate`/`formatDateTime`, `normalizeUserId`, `drawQrToCanvas` + `loadQrLibrary` (injects `qrcodegen.js` on first use — no page loads it; the action-code panel draws its QRs only while `#action-codes-panel` is open), `downloadBlob` = the one Blob-download path, revokes late (`downloadJson` builds on it); `notify`/`confirmDialog`/`cancelConfirm`/`whenConfirmed`; shared UI steps `selectField`, `downloadCanvasPng`, `safeFilePart`, `onEnterOrSpace`; `RESERVED_HASH_PREFIXES`/`isReservedHashPrefix`); canonical event comparator (`cmpEventId`/`compareEventsByTime`) + `DEVICE_SYMBOLS` |
 | `migration.js` | Migration v1→v2 (`dbWalletMigrateV1toV2`, `dbWalletNeedsMigration`): still in `loadWallet` und im Import-Merge, keine UI |
 | `hash-router.js` | `classifyHash` — der einzige Hash-Klassifizierer (`#<name>`, `ac:`/`acg:`/`import:`/`i2:`/`i2u:`) |
 | `self-check.js` | Browser-Smoke-Test (`dbWalletSelfCheck.run()`, 7 Checks), lazy-loaded; die Logik testen `tests/` |
@@ -213,7 +213,10 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   answer a boolean or a Promise (`whenConfirmed`), so every action re-reads
   `ctx.getWallet()` after the answer — another tab may have changed it meanwhile:
   undo re-resolves its target and refuses if it moved, a row delete re-checks its
-  entry, reset checks the open user. Credit comes from the inline `#credit-form`
+  entry, reset and a confirmed drink booking check the open user. A wallet switch
+  in the tab (`switchToUser`) drops an open question (`cancelConfirm`), the edit
+  form (`historyUi.reset`), the pay options, the credit form and the typed
+  amount (H3.1) — ids repeat across wallets on one device. Credit comes from the inline `#credit-form`
   (`bookCredit(ctx, value)`, whole numbers only). History entries are edited and
   deleted from their row by **root id** (`editEntry(ctx, rootId, {date, amount})`,
   `deleteEntry(ctx, rootId)`) — no position numbers; the open edit form survives

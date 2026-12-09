@@ -263,3 +263,67 @@ test("deleting a row that another tab deleted meanwhile writes nothing", async (
   assert.equal(tombs.length, 1, "only tab 2's tombstone");
   assert.equal(findAll($(w, "history-list"), (el) => el.classList.contains("history-row")).length, 0);
 });
+
+// H3.1: a question, the pay options and the credit form belong to the wallet
+// they were opened on — a switch in the same tab drops them.
+function seedMaxAnna(e) {
+  const S = e.dbWalletStorage;
+  for (const [u, n] of [["max", 2], ["anna", 1]]) {
+    const x = S.loadWallet(u);
+    S.appendEvents(x, [S.newEvent(x, "d", n)]);
+  }
+}
+
+test("H3.1: a question open on max does not book on anna after a switch", async () => {
+  const { flushHashChanges } = require("./wallet-page");
+  const w = await bootWalletPage({ hash: "max", seed: seedMaxAnna });
+  const { dlg, shown } = fakeDialog(w);
+  $(w, "amount").value = "25";
+  $(w, "btn-drink").click();
+  await settle();
+  assert.equal(shown.length, 1);
+  w.location.hash = "#anna";
+  await flushHashChanges(w);
+  assert.equal($(w, "uid").textContent, "anna");
+  assert.equal(dlg.open, false, "the question is gone");
+  $(w, "confirm-ok").click();
+  await settle();
+  const S = w.dbWalletStorage;
+  assert.deepEqual(plain(S.loadWallet("anna").events.map((e) => e.n)), [1], "anna unchanged");
+  assert.deepEqual(plain(S.loadWallet("max").events.map((e) => e.n)), [2], "max unchanged");
+});
+
+test("H3.1: bookDrink refuses when another wallet opened during its question", async () => {
+  const { makeActionsCtx } = require("./actions-ctx");
+  const w = makeEnv({ deviceKey: "devA" });
+  const S = w.dbWalletStorage;
+  const max = S.loadWallet("max");
+  S.saveWallet(max);
+  let answer;
+  const { ctx, state } = makeActionsCtx(w, max, { amount: 25 });
+  ctx.dialogConfirm = () => new Promise((r) => (answer = r));
+  const pending = w.dbWalletActions.bookDrink(ctx);
+  // The page switches to anna while the question is open.
+  const anna = S.loadWallet("anna");
+  S.saveWallet(anna);
+  state.wallet = anna;
+  answer(true);
+  assert.equal(await pending, false);
+  assert.equal(S.loadWallet("anna").events.length, 0);
+});
+
+test("H3.1: a switch closes the pay options and the credit form, the amount is 1 again", async () => {
+  const { flushHashChanges } = require("./wallet-page");
+  const w = await bootWalletPage({ hash: "max", seed: seedMaxAnna });
+  $(w, "amount").value = "5";
+  $(w, "btn-pay").click();
+  $(w, "btn-credit").click();
+  $(w, "credit-amount").value = "50";
+  w.location.hash = "#anna";
+  await flushHashChanges(w);
+  assert.equal($(w, "uid").textContent, "anna");
+  assert.equal($(w, "pay-options").style.display, "none");
+  assert.equal($(w, "credit-form").style.display, "none");
+  assert.equal($(w, "amount").value, "1");
+  assert.notEqual($(w, "credit-amount").value, "50", "the typed credit is gone");
+});
