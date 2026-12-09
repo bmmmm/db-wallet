@@ -1,4 +1,4 @@
-const VERSION = "db-wallet-v2-2026-12-09a";
+const VERSION = "db-wallet-v2-2026-12-09b";
 const APP_SHELL = [
   "./",
   "./index.html",
