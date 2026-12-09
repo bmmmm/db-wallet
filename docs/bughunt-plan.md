@@ -50,7 +50,7 @@ brauchen Entscheidungen).
 
 Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 
-- [ ] H1.1 Pages-Deploy nur für Pushes auf `main` des eigenen Repos
+- [x] H1.1 Pages-Deploy nur für Pushes auf `main` des eigenen Repos
 - [ ] H2.1 Sequenzen ab 2^40 einheitlich behandeln
 - [ ] H2.2 Abgleich in `saveWallet`: die neuere Fassung gewinnt
 - [ ] H2.3 Obergrenze für `ts`

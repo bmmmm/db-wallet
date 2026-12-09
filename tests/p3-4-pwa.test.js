@@ -472,3 +472,14 @@ test("assets: cache first; a miss goes to the network and is cached; offline mis
   r = await sw.dispatchFetch(asset("missing.js"));
   assert.equal((await r.responded).status, 503);
 });
+
+// H1.1: the `branches: [main]` filter of workflow_run matches the head branch of
+// the triggering run — a fork PR whose branch is named main passes it, and the
+// deploy would check out the fork's commit. Only a push in this repo deploys.
+test("pages deploys only after a push run of this repo (not a fork PR named main)", () => {
+  const cond = /\n\s+if: ([^\n]+)/.exec(PAGES_YML.split(/\njobs:/)[1])[1];
+  assert.match(cond, /github\.event\.workflow_run\.event == 'push'/);
+  assert.match(cond, /github\.event\.workflow_run\.head_repository\.full_name == github\.repository/);
+  assert.match(cond, /github\.event\.workflow_run\.conclusion == 'success'/);
+  assert.match(cond, /github\.event_name == 'workflow_dispatch' \|\|/);
+});
