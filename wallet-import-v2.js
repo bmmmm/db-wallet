@@ -734,9 +734,11 @@
     // bytes), fnv1a64 over everything before it must match. Doing it here — not
     // in the extension loop — means a corrupt upstream tag/version byte (which
     // would make that loop break early) can't slip a corrupt payload through.
-    // Codec 2 payloads without a ck trailer (encoders before 4c46261) skip the
-    // check. Every codec 3 encoder writes ck, so a codec 3 payload without it
-    // was cut off — e.g. an i2u: link, which has no gzip CRC.
+    // Every payload needs the trailer (E9, H2.4): an i2u: link has no gzip
+    // CRC, and a codec 2 link cut at a block boundary imported silently (an
+    // edit without its "se" block counted twice, for good). Exports from
+    // before 4c46261 (2026-06-21) carry no ck and get the same "truncated"
+    // message: export anew, or take the JSON backup.
     const tlen = bytes.length;
     const hasChecksum =
       tlen >= 7 &&
@@ -754,8 +756,8 @@
       if (stored !== actual) {
         throw importError("checksum", "Import checksum mismatch");
       }
-    } else if (bytes[3] === 3) {
-      throw importError("truncated", "Codec 3 payload without checksum");
+    } else {
+      throw importError("truncated", "Payload without checksum");
     }
 
     const header = decodeV2Header(bytes, 4);

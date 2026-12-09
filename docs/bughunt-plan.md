@@ -54,7 +54,7 @@ Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 - [x] H2.1 Sequenzen ab 2^40 einheitlich behandeln
 - [x] H2.2 Abgleich in `saveWallet`: die neuere Fassung gewinnt
 - [x] H2.3 Obergrenze für `ts`
-- [ ] H2.4 Abgeschnittener Codec-2-Link wird abgelehnt (E9)
+- [x] H2.4 Abgeschnittener Codec-2-Link wird abgelehnt (E9)
 - [x] H2.5 Service Worker löscht nur eigene Caches
 - [x] H2.6 Reset übernimmt den Zähler aus dem gespeicherten Stand
 - [x] H3.1 Wallet-Wechsel setzt die Seite zurück
@@ -524,6 +524,14 @@ Die Zählung setzt E1 bis E7 aus `improvement-plan.md` fort.
 | E9 | Codec-2-Payload ohne `ck` ablehnen oder mit Warnung importieren? (H2.4) | Ablehnen. Betroffen sind nur Exporte aus Apps von vor dem 2026-06-21, der JSON-Weg bleibt. |
 | E10 | Gelten die Buchungslimits auch für Action Codes, und was passiert mit vorhandenen Codes darüber? (H4.2) | Ja: Formulare lehnen ab, `acg:` Trinken bis 99, vorhandene Codes über dem Limit werden beim Einlösen abgelehnt. Gedruckte `acg:` mit 100 Getränken werden damit ungültig. |
 | E11 | Lohnt ein neuer Codec-Block für das Wasserzeichen der Löschliste? (H4.3) | Erst zusammen mit der nächsten Codec-Änderung. Bis dahin die Grenze von 50 im README nennen. |
+
+**Entschieden (Nutzer, 2026-12-09):**
+
+- **E8: Ja.** Ist die fremde Fassung eines Codes neuer (`remoteUpdated > localUpdated`,
+  strikt wie bisher), übernimmt der Import auch den Schlüssel. H4.1 ist frei.
+- **E9: Ablehnen.** Ein Codec-2-Payload ohne `ck` wird abgelehnt. H2.4 wie oben.
+- **E10 und E11:** noch offen. H4.2 und H4.3 warten. Zu E11 zeichnet sich ab, dass die
+  Wasserzeichen-Lösung entfällt.
 
 ## Geprüft, ohne Befund
 

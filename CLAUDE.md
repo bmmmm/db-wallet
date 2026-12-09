@@ -137,7 +137,10 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   encryption — anyone who captures it can replay it.
 - **Codec extension blocks are order-sensitive** — they have no length prefix, so an
   old decoder stops at the first unknown block. New blocks (`se`, `gc`, `dc`, `ck`) are
-  written LAST and `ck` (integrity checksum) is absolutely last so it covers everything. `gc`
+  written LAST and `ck` (integrity checksum) is absolutely last so it covers everything;
+  the decoder refuses every payload without it as "truncated" (E9/H2.4: an `i2u:` link
+  cut at a block boundary imported silently; exports from before 2026-06-21 need a
+  fresh export or the JSON backup). `gc`
   carries `globalActionCodes` with an empty key field — global codes have no key
   (`normalizeGlobalActionCodes`: scope "global", no key, amount 1..100); decode drops
   the random key that pre-2026-11 exports wrote there, so old exports still import.

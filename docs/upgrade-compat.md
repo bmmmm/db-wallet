@@ -242,3 +242,7 @@ auf einem echten Handy ist weiter offen (O1 in `open-points.md`).
   fragt das erste „Rückgängig“ nach so einer Löschung nicht nach. Ein alter Tab
   schreibt das Merkzeichen nicht und fragt weiter nach jedem Tombstone. Codec und
   Import bleiben unverändert (das Feld wird weder geschrieben noch übernommen).
+- **H2.4 Prüfsumme Pflicht (E9).** Der neue Stand lehnt jeden Link/QR ohne `ck`-Trailer
+  als „unvollständig“ ab. Jeder Encoder seit `4c46261` (2026-06-21) schreibt ihn, also
+  auch alle hier geprüften Stände; betroffen sind nur ältere Exporte. Für sie bleibt
+  das JSON-Backup.
