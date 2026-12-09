@@ -231,11 +231,19 @@
 
   // Highest seq already used by a device across the wallet's events. Shared by
   // ensureDeviceSeq and nextEventId so both agree on where the next id starts.
+  // Seqs from EDIT_SEQ_LIMIT up do not count (H2.1): a migrated v1 id whose
+  // prefix is this device's key, or a crafted import near 2^53, where seq + 1
+  // would no longer change and every booking would get the same id.
   function maxSeqForDevice(wallet, deviceKey) {
     let maxSeq = 0;
     for (const e of (wallet && wallet.events) || []) {
       const parsed = parseCompactEventId(e && e.id);
-      if (parsed && parsed.deviceKey === deviceKey && parsed.seq > maxSeq) {
+      if (
+        parsed &&
+        parsed.deviceKey === deviceKey &&
+        parsed.seq < helpers.EDIT_SEQ_LIMIT &&
+        parsed.seq > maxSeq
+      ) {
         maxSeq = parsed.seq;
       }
     }
@@ -276,14 +284,21 @@
   }
 
   // This device's newest event: the one with the highest seq on its deviceKey
-  // (ids are minted in increasing seq order), or null.
+  // (ids are minted in increasing seq order), or null. Seqs from
+  // EDIT_SEQ_LIMIT up (a migrated v1 id with this device's key) were not
+  // minted here (maxSeqForDevice).
   function lastOwnEvent(events) {
     const deviceKey = getDeviceKey();
     let best = null;
     let bestSeq = 0;
     for (const e of events || []) {
       const parsed = e && helpers.parseCompactEventId(e.id);
-      if (parsed && parsed.deviceKey === deviceKey && parsed.seq > bestSeq) {
+      if (
+        parsed &&
+        parsed.deviceKey === deviceKey &&
+        parsed.seq < helpers.EDIT_SEQ_LIMIT &&
+        parsed.seq > bestSeq
+      ) {
         best = e;
         bestSeq = parsed.seq;
       }
@@ -374,15 +389,15 @@
   // An edit must be the later edit (helpers.compareEdits: the higher seq) than
   // every replacement of its entry this device has seen, a foreign one too:
   // lift the device counter above the highest seq of the chain (a Lamport
-  // clock per entry). Migrated ids (a hash as seq) and seqs from
-  // EDIT_SEQ_LIMIT up (a crafted import) do not count.
+  // clock per entry). Seqs from EDIT_SEQ_LIMIT up (a migrated id, a crafted
+  // import) do not count (editOrderOf).
   function liftSeqAboveEdits(wallet, rootId) {
     const deviceKey = getDeviceKey();
     let max = 0;
     for (const e of wallet.events || []) {
       if (!e || e.supersedes !== rootId) continue;
       const order = helpers.editOrderOf(e);
-      if (order && order.seq < helpers.EDIT_SEQ_LIMIT && order.seq > max) max = order.seq;
+      if (order && order.seq > max) max = order.seq;
     }
     if (deviceSeq(wallet, deviceKey) <= max) wallet.seq[deviceKey] = max + 1;
   }

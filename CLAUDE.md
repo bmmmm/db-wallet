@@ -114,6 +114,10 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
     counter above every seq of the chain, so an edit beats what it replaced on
     every device and concurrent edits converge. A delete of the root wins over a
     concurrent edit. The `supersedes` link round-trips via the `se` codec block.
+    The edit order reads the id alone, never `oid` (the codec drops it): seqs
+    from `EDIT_SEQ_LIMIT` (2^40) up — a migrated v1 id's hash53, a crafted
+    import — rank below every other edit and count neither for the device
+    counter (`maxSeqForDevice`) nor as this device's newest event (H2.1).
   - Order (`compareEventsByTime`, P5.4): the **minute** of `ts`, then the root id,
     then the id (`cmpEventId`: deviceKey, then numeric base36 seq — not lexical).
     Milliseconds never decide (an imported event's sub-minute time is made up), so

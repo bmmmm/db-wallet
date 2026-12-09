@@ -223,3 +223,16 @@ auf einem echten Handy ist weiter offen (O1 in `open-points.md`).
 - **Startseite** (`index.html`) im Mischstand und der Inhalt des alten
   `#import:`-Links.
 - **Echtes Gerät:** native `alert`/`confirm`, Teilen-Blatt, installierte PWA.
+
+## Mischbetrieb im Bughunt-Release (2026-12, `bughunt-plan.md`)
+
+- **H2.1 Edit-Reihenfolge.** Der neue Stand ordnet Edits nur nach der ID: Eine
+  Sequenz ab 2^40 (migrierte v1-Edits, deren Sequenz ein hash53 ist) zählt nicht
+  mehr, auch ohne `oid`. Ein alter Stand ordnet einen migrierten Edit, der per
+  QR/Link ankam (ohne `oid`), weiter über alle neuen Edits. Bis zum Update
+  können ein altes und ein neues Gerät diesen Eintrag also verschieden zeigen.
+  Auf einem schon betroffenen Gerät ändert sich der Saldo nach dem Update
+  einmal, auf den Wert, den das Gerät mit dem v1-Original zeigt. Ein v1-Edit,
+  dessen hash53 unter 2^40 liegt (eins zu 8192), ordnet jetzt auf jedem Gerät
+  nach seiner Sequenz statt unter allen neuen Edits; auf dem Gerät mit dem
+  v1-Original kann sich der Saldo dann ebenfalls einmal ändern.

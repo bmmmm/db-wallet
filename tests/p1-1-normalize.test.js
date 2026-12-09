@@ -144,3 +144,27 @@ test("bookCredit and editEntry refuse amounts beyond the limits", () => {
   assert.equal(evs.find((x) => x.supersedes === old.id), undefined, "no replacement");
   assert.match(e.state.alerts.join(" "), /Höchstens 99\b/);
 });
+
+// H2.1: an own id near 2^53 (a crafted import with this device's key) must not
+// lift the counter there — seq + 1 would no longer change and every booking
+// would get the same id.
+test("H2.1: an imported own id at 2^53-1 does not freeze the event counter", () => {
+  const { persisted } = require("./harness");
+  const w = makeEnv({ deviceKey: "devA" });
+  const S = w.dbWalletStorage;
+  let wal = S.loadWallet("dora");
+  assert.equal(S.appendEvents(wal, [S.newEvent(wal, "d", 1)]), true);
+  const big = Number.MAX_SAFE_INTEGER.toString(36);
+  w.dbWalletImportV2.importRemoteWallet({ userId: "dora", walletId: wal.walletId, v: 2,
+    events: [{ id: "devA." + big, t: "g", n: 1, ts: Date.now() - 1000 }] }, {});
+  const ids = [];
+  for (let i = 0; i < 2; i++) {
+    wal = S.loadWallet("dora");
+    const ev = S.newEvent(wal, "d", 1);
+    assert.equal(S.appendEvents(wal, [ev]), true);
+    ids.push(ev.id);
+  }
+  assert.notEqual(ids[0], ids[1]);
+  for (const id of ids) assert.ok(w.dbWalletHelpers.parseCompactEventId(id).seq < 100, id);
+  assert.equal(persisted(w.localStorage, "dora").v, 2);
+});

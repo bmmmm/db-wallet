@@ -51,7 +51,7 @@ brauchen Entscheidungen).
 Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 
 - [x] H1.1 Pages-Deploy nur für Pushes auf `main` des eigenen Repos
-- [ ] H2.1 Sequenzen ab 2^40 einheitlich behandeln
+- [x] H2.1 Sequenzen ab 2^40 einheitlich behandeln
 - [ ] H2.2 Abgleich in `saveWallet`: die neuere Fassung gewinnt
 - [ ] H2.3 Obergrenze für `ts`
 - [ ] H2.4 Abgeschnittener Codec-2-Link wird abgelehnt (E9)
@@ -160,6 +160,20 @@ damit unschlagbar. Zwei Wege dorthin:
 - Mischbetrieb: Eine alte App ordnet solche Edits bis zum Update anders. In
   `docs/upgrade-compat.md` vermerken. Auf schon betroffenen Geräten ändert sich der
   Saldo nach dem Update einmal, auf den richtigen Wert.
+
+**Erledigt (Abweichung vom Plan).** `editOrderOf` urteilt nur noch nach der ID und
+liest `oid` gar nicht mehr: Sequenzen ab 2^40 ordnen unten, alles darunter nach der
+Sequenz, auf jedem Gerät gleich. Damit ist auch der Restfall geschlossen (ein hash53
+unter 2^40 ordnet auf A und B gleich, Test mit gesuchter Legacy-ID). Der Preis:
+Ein solcher Edit ordnet jetzt nach seiner Sequenz statt unter allen neuen Edits, und
+der nächste eigene Edit hebt den Zähler darüber (einmalig lange IDs). Zusätzlich
+zählt `lastOwnEvent` (Undo-Rückfrage) keine Sequenz ab 2^40. Das echte v1-ID-Format
+lässt sich im Repo nicht mehr nachlesen (die Historie beginnt mit dem Snapshot
+`9c02447`, der schon v2 schreibt). Trägt das Präfix den Geräteschlüssel, sprang der
+Zähler bisher beim ersten Laden auf die hash53-Sequenz, und ein migrierter
+Löschvorgang galt als neuestes eigenes Event. Beides ist nachgestellt (Test „a v1 id
+carrying this device's key“, „a migrated delete with this device's key“) und mit
+dem Fix behoben, unabhängig vom echten Format.
 
 **Abnahme.** `tests/p1-5-supersedes.test.js`: v1-Record mit Legacy-Edit laden, neu
 bearbeiten, exportieren, auf `devB` importieren, beide Summaries gleich. Edit mit

@@ -295,23 +295,29 @@
     return cmpEventId(aId, bId);
   }
 
-  // Seq values from 2^40 up are not a booking count (a crafted import); an
-  // edit does not lift its device counter above them (newEvent).
+  // Seq values from 2^40 up are not a booking count: a migrated v1 id (its seq
+  // is a hash53 of the legacy id) or a crafted import. They neither order edits
+  // nor lift a device counter (newEvent, maxSeqForDevice).
   const EDIT_SEQ_LIMIT = 2 ** 40;
 
-  // The edit order of one id: its parsed compact id, or null for a migrated
-  // event (`oid`, its seq is a hash of the v1 id) or a non-compact id.
+  // The edit order of one id: its parsed compact id, or null for a non-compact
+  // id or a seq from EDIT_SEQ_LIMIT up. Decided by the id alone, never by `oid`:
+  // the binary codec does not carry `oid`, so another device must reach the
+  // same order without it (H2.1). A migrated id below the limit (a hash53 there,
+  // one in 8192) ranks by its seq — alike on every device.
   function editOrderOf(e) {
-    if (!e || (typeof e.oid === "string" && e.oid)) return null;
-    return parseCompactEventId(typeof e.id === "string" ? e.id : "");
+    if (!e) return null;
+    const parsed = parseCompactEventId(typeof e.id === "string" ? e.id : "");
+    return parsed && parsed.seq < EDIT_SEQ_LIMIT ? parsed : null;
   }
 
   // Which replacement of one entry is the later edit (> 0: a). Not by time —
   // an edit may move an entry further back: the higher seq wins, a tie the
   // larger deviceKey. newEvent lifts an edit's seq above every replacement of
   // the entry the device has seen, so an edit beats what it replaced, on every
-  // device; concurrent edits converge on one winner. Migrated and non-compact
-  // ids rank below, among themselves in canonical order.
+  // device; concurrent edits converge on one winner. Migrated (seq from
+  // EDIT_SEQ_LIMIT up) and non-compact ids rank below, among themselves in
+  // canonical order.
   function compareEdits(a, b) {
     const pa = editOrderOf(a);
     const pb = editOrderOf(b);
