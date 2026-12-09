@@ -127,7 +127,14 @@
   }
 
   function bookDrink(ctx) {
-    const n = ctx.getAmount();
+    // Whole positive numbers only, like the edit and credit forms (H5.1):
+    // "0", "-5", "1e2" or "2.5" used to book 1 or 2 without a word.
+    const n = parseCount(ctx.getAmount());
+    if (!n) {
+      if (typeof ctx.focusAmount === "function") ctx.focusAmount();
+      ctx.dialogAlert("Ungültige Menge.");
+      return false;
+    }
     if (n > LIMITS.drinkMax) {
       ctx.dialogAlert(`Höchstens ${LIMITS.drinkMax} Getränke auf einmal.`);
       return false;

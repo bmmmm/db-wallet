@@ -723,10 +723,10 @@
       applyGlobalActionHash: (hash) => handleGlobalActionHash(hash),
     };
 
+    // The field as typed: bookDrink checks it like the edit and credit
+    // forms do (whole positive numbers only, H5.1).
     function getAmount() {
-      const n = parseInt(elAmount.value, 10);
-      if (isNaN(n) || n <= 0) return 1;
-      return Math.min(n, helpers.MAX_EVENT_AMOUNT);
+      return elAmount.value;
     }
 
     // Moves the keyboard focus without letting a missing element throw.
@@ -873,6 +873,7 @@
           },
           getUserId: () => userId,
           getAmount,
+          focusAmount: () => focusEl(elAmount),
           getSummary,
           resetAmount,
           resetPayUi,

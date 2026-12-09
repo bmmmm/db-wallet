@@ -67,7 +67,7 @@ Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 - [ ] H4.1 Widerruf erreicht das Zweitgerät (E8)
 - [ ] H4.2 Limits für Action-Code-Buchungen (E10)
 - [ ] H4.3 Löschliste: herausgefallene Codes bleiben gelöscht (E11)
-- [ ] H5.1 Mengenfeld lehnt ungültige Eingaben ab
+- [x] H5.1 Mengenfeld lehnt ungültige Eingaben ab
 - [ ] H5.2 Reservierte Namen fest abbilden
 - [ ] H5.3 Kein Sync-Partner aus dem eigenen Export
 - [ ] H5.4 Raw-Ansicht nach Gerätewahl, Sync und Export

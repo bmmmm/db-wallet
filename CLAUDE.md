@@ -45,7 +45,7 @@ node --test --test-timeout=60000 --test-force-exit tests/
 silently, navigations to another page land in `w._nav.pageLoads`.
 `tests/fake-dom.js` is a minimal DOM (createElement, a children tree, listeners,
 `click()`, no layout) for the action-code panel; its `makePageDocument(html)` creates one
-flat element per id/class of a real page. `tests/wallet-page.js` boots `wallet.html`'s
+flat element per id/class of a real page (an `<input>` keeps its `value="…"`). `tests/wallet-page.js` boots `wallet.html`'s
 scripts in page order on that DOM (`bootWalletPage`, `flushHashChanges`).
 `tests/actions-ctx.js` is a DOM-free ctx stub for `dbWalletActions`.
 Shared steps: `settle()` (promise chains, a dialog answer, an emulated script load),
@@ -207,7 +207,8 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   failure caused by a reset elsewhere goes through `storage.notifyWalletReplaced`,
   never "Speicher voll". Booking limits (E5, `dbWalletActions.LIMITS`): at most 99
   drinks per booking (confirm from 20), credit at most 999, edits the same — refused,
-  not clamped. The first "Teilen" on a device shows the bearer-link hint and shares
+  not clamped. Every amount input takes whole positive numbers only (`parseCount`;
+  the booking field too since H5.1: "2.5", "1e2", "0", "" → "Ungültige Menge."). The first "Teilen" on a device shows the bearer-link hint and shares
   only from its button (`localStorage` flag `db-wallet.share-hint-seen`).
 - **Questions go to the shared dialog, not `confirm()`/`prompt()`** —
   `dbWalletHelpers.confirmDialog(text, {okLabel, danger, extra})` shows
