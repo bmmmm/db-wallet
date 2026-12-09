@@ -170,8 +170,9 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   in storage or written by an old tab merges without duplicates (the migrated ids
   are deterministic, hash53 of the legacy id; `tests/m1-silent-migration.test.js`).
 - **Action codes never expire; the key is the only secret** — revocation = edit (key
-  rotation) or delete. An imported code can update label/amount/type but never the
-  local key (key rotation is local-only). A global `acg:` apply asks for confirmation.
+  rotation) or delete. A newer imported code (`updatedAt` strictly greater)
+  brings label/amount/type **and its key** (E8, H4.1: the revoke by edit reaches the
+  other devices); an older or equally old one changes nothing. A global `acg:` apply asks for confirmation.
   Deleting a code (local or global, also the old half of a local↔global conversion)
   goes through `dbWalletActionCodes.removeActionCode`, which records `id → ts` in
   `wallet.deletedActionCodes` (newest 50, times capped at now). The list travels in

@@ -99,9 +99,11 @@ Gut zu wissen:
 
 - **Betrag und Typ** werden aus dem **gespeicherten** Code gelesen, nie aus
   manipulierbaren QR-Feldern.
-- Bearbeiten (Name/Menge/Typ) erneuert den **Key** lokal — **alte QR-Codes werden
-  beim Einlösen strikt abgelehnt**. Ein Import kann Label/Menge/Typ aktualisieren,
-  aber **nie den lokalen Key** überschreiben.
+- Bearbeiten (Name/Menge/Typ) erneuert den **Key** — **alte QR-Codes werden
+  beim Einlösen strikt abgelehnt**. Ist die importierte Fassung eines Codes neuer
+  (`updatedAt`), übernimmt der Import Label/Menge/Typ **und den Key**: Der Widerruf
+  per Bearbeiten erreicht so auch die anderen Geräte. Eine ältere oder gleich alte
+  Fassung ändert nichts.
 - Codes **laufen nicht ab** — Widerruf = Bearbeiten (Key-Rotation) oder Löschen;
   der Key ist das einzige Geheimnis.
 - Löschen merkt sich die Code-ID (`deletedActionCodes`, die 50 neuesten).

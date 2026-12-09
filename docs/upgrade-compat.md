@@ -246,3 +246,7 @@ auf einem echten Handy ist weiter offen (O1 in `open-points.md`).
   als „unvollständig“ ab. Jeder Encoder seit `4c46261` (2026-06-21) schreibt ihn, also
   auch alle hier geprüften Stände; betroffen sind nur ältere Exporte. Für sie bleibt
   das JSON-Backup.
+- **H4.1 Schlüssel im Import (E8).** Der neue Stand übernimmt beim Import den Key
+  eines neueren Codes. Ein alter Stand übernimmt ihn weiter nicht: Bis zum Update
+  gilt auf einem alten Zweitgerät der widerrufene QR noch, wie bisher. Das Format
+  ändert sich nicht (der Key reist schon im `ac`-Block und im JSON).

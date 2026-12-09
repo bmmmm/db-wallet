@@ -393,14 +393,16 @@
       const remoteUpdated = c.updatedAt || 0;
       // Strict > so an equal-timestamp remote can't clobber a freshly rotated
       // local code (same updatedAt ms) and invalidate its already-printed QR.
+      // The newer copy brings its key too (E8, H4.1): an edit rotates the key
+      // to revoke a printed QR, and without the key the revoked QR kept
+      // booking on every other device while the new one was refused there.
+      // An import already carries the events, new codes with their keys and
+      // the deletions; it is as trusted as all of that.
       if (remoteUpdated > localUpdated) {
         existing.label = c.label;
         existing.amount = c.amount;
         existing.type = c.type;
-        // Deliberately do NOT copy c.key: the key is a device-local booking
-        // secret, and an unauthenticated import must not be able to rotate it
-        // (which would hijack the code / invalidate already-printed QRs). Key
-        // rotation stays local-only.
+        if (typeof c.key === "string" && c.key) existing.key = c.key;
         existing.createdAt = c.createdAt;
         existing.updatedAt = c.updatedAt;
       }
