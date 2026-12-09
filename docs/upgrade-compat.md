@@ -250,3 +250,10 @@ auf einem echten Handy ist weiter offen (O1 in `open-points.md`).
   eines neueren Codes. Ein alter Stand übernimmt ihn weiter nicht: Bis zum Update
   gilt auf einem alten Zweitgerät der widerrufene QR noch, wie bisher. Das Format
   ändert sich nicht (der Key reist schon im `ac`-Block und im JSON).
+- **Platzhalter und Versionslabel (TODO.md „With the next release“).** `wallet.html`
+  trägt `#raw-scope-placeholder` mit `#raw-scope-current`/`#raw-scope-all` nicht mehr.
+  Nur `wallet-ui.js` vom 2026-11-17 und älter braucht sie (S6-boot): Ein Gerät, das von
+  dort direkt auf diesen Stand springt, startet beim ersten Mal ohne Wallet-Oberfläche,
+  bis es „Aktualisieren“ tippt. Vom Stand 2026-11-25 (`5e81555`) aus bootet alles (S6).
+  `preview.html` zeigt kein „v2“ mehr; ein altes `import-preview.js` prüft das Element
+  auf `null` und läuft weiter.
