@@ -309,18 +309,26 @@
 
   // --- Deletion model ---------------------------------------------------
   // wallet.deletedActionCodes = { [codeId]: deletedAtMs }, the newest
-  // DELETED_LIMIT entries. Every save reconciles with the persisted copy and
+  // DELETED_LIMIT entries (E11/H4.3: locally and in the JSON backup; the QR
+  // codec's "dc" block carries only the newest DELETED_EXPORT_LIMIT — a
+  // device that misses more between two QR syncs keeps the older codes until
+  // a JSON backup brings them). Every save reconciles with the persisted copy and
   // every import merges remote codes; both would otherwise resurrect a deleted
   // code (and its still-printed QR keeps booking). Deleting, converting
   // local <-> global, all record the old id here; reconcile and import skip
   // listed ids. The list travels in exports (codec block "dc", JSON field) and
   // an import unions it with the local one (E4), so a code deleted on one
   // device is removed on the others too.
-  const DELETED_LIMIT = 50;
+  // 1000 is only a guard against a crafted import; the list counts against
+  // nothing else. Cutting it at 50 let an old copy bring a code back after 50
+  // more deletions (H4.3).
+  const DELETED_LIMIT = 1000;
+  const DELETED_EXPORT_LIMIT = 50;
 
   // Times are capped at `now`: a crafted far-future entry would otherwise
-  // stay in the newest-50 window forever.
-  function normalizeDeletedActionCodes(input, now = Date.now()) {
+  // stay in the newest window forever. `limit`: the codec passes
+  // DELETED_EXPORT_LIMIT.
+  function normalizeDeletedActionCodes(input, now = Date.now(), limit = DELETED_LIMIT) {
     const entries = [];
     if (input && typeof input === "object" && !Array.isArray(input)) {
       for (const id of Object.keys(input)) {
@@ -336,7 +344,7 @@
     entries.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
     // null-prototype: ids are bracket-assigned keys and may come from storage.
     const out = Object.create(null);
-    for (const [id, at] of entries.slice(0, DELETED_LIMIT)) out[id] = at;
+    for (const [id, at] of entries.slice(0, limit)) out[id] = at;
     return out;
   }
 
@@ -652,6 +660,7 @@
     applyDeletedActionCodes,
     mergeDeletedActionCodes,
     normalizeDeletedActionCodes,
+    DELETED_EXPORT_LIMIT,
     normalizeActionCodes,
     buildActionCode,
     buildGlobalCode,

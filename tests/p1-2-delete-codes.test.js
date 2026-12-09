@@ -64,7 +64,9 @@ test("delete, then import an export that still has the code: stays deleted", () 
   assert.equal((loaded.globalActionCodes || []).length, 0);
 });
 
-test("deletion list is capped at the 50 newest entries", () => {
+// E11/H4.3: the stored list keeps them all (up to 1000, tests/h4-3-deleted-cap);
+// only the QR codec's dc block carries the newest 50.
+test("deletion list keeps more than 50 entries when stored", () => {
   const w = makeEnv({ deviceKey: "devA" });
   const S = w.dbWalletStorage;
   const AC = w.dbWalletActionCodes;
@@ -73,8 +75,8 @@ test("deletion list is capped at the 50 newest entries", () => {
   S.saveWallet(wallet);
   const del = S.loadWallet("anna").deletedActionCodes;
   const keys = Object.keys(del);
-  assert.equal(keys.length, 50);
-  assert.ok(!keys.includes("c0"));
+  assert.equal(keys.length, 60);
+  assert.ok(keys.includes("c0"));
   assert.ok(keys.includes("c59"));
 });
 

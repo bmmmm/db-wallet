@@ -1081,15 +1081,20 @@
       }
     }
 
-    // optional extension: deleted action codes ("dc", v1) — the deletion list
-    // (wallet.deletedActionCodes: id -> deletedAt ms, newest 50), so an import
+    // optional extension: deleted action codes ("dc", v1) — the newest 50 of
+    // the deletion list (wallet.deletedActionCodes: id -> deletedAt ms; the
+    // wallet keeps up to 1000, the JSON backup all of them, H4.3), so an import
     // on another device removes a code deleted here (E4). Written AFTER "gc"
     // and BEFORE "ck" (covered by the checksum); an OLD decoder stops here and
     // only misses the deletions.
     let deletedCodes = null;
     try {
       if (wallet && wallet.deletedActionCodes) {
-        deletedCodes = actionCodesApi.normalizeDeletedActionCodes(wallet.deletedActionCodes);
+        deletedCodes = actionCodesApi.normalizeDeletedActionCodes(
+          wallet.deletedActionCodes,
+          Date.now(),
+          actionCodesApi.DELETED_EXPORT_LIMIT || 50,
+        );
       }
     } catch (e) {
       console.warn("db-wallet: encode-v2 deleted action codes failed", e);

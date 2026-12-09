@@ -66,7 +66,7 @@ Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 - [x] H3.7 In einem anderen Tab gelöschtes Wallet
 - [x] H4.1 Widerruf erreicht das Zweitgerät (E8)
 - [x] H4.2 Limits für Action-Code-Buchungen (E10)
-- [ ] H4.3 Löschliste: herausgefallene Codes bleiben gelöscht (E11)
+- [x] H4.3 Löschliste: herausgefallene Codes bleiben gelöscht (E11)
 - [x] H5.1 Mengenfeld lehnt ungültige Eingaben ab
 - [x] H5.2 Reservierte Namen fest abbilden
 - [x] H5.3 Kein Sync-Partner aus dem eigenen Export

@@ -262,3 +262,10 @@ auf einem echten Handy ist weiter offen (O1 in `open-points.md`).
   darüber bucht nichts mehr. Gespeichertes ändert sich nicht: Ein alter Stand liest
   dieselben Codes, und ein Code mit 500 bucht dort weiter 500, bis das Gerät
   aktualisiert. Das Format bleibt gleich.
+- **H4.3 Löschliste (E11).** Der neue Stand merkt sich lokal bis zu 1000 gelöschte
+  Codes, der `dc`-Block trägt weiter die 50 neuesten (Format und Bytes gleich; geprüft
+  mit 0, 1 und 50 Löschungen gegen den Stand davor). Ein alter Tab oder ein noch
+  gecachtes altes Skript kürzt die gespeicherte Liste beim ersten Speichern wieder
+  auf 50; ein neuer Tab, der die volle Liste im Speicher hält, stellt sie beim
+  nächsten Speichern wieder her. Ohne ihn gilt bis zum Update das alte Verhalten
+  (die älteren Einträge fallen heraus).

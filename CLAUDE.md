@@ -175,8 +175,10 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   other devices); an older or equally old one changes nothing. A global `acg:` apply asks for confirmation.
   Deleting a code (local or global, also the old half of a local↔global conversion)
   goes through `dbWalletActionCodes.removeActionCode`, which records `id → ts` in
-  `wallet.deletedActionCodes` (newest 50, times capped at now). The list travels in
-  exports (codec block `dc`, JSON field) and an import unions it with the local one
+  `wallet.deletedActionCodes` (newest 1000 — only a guard against crafted imports —,
+  times capped at now; E11/H4.3). The list travels in exports — the codec block `dc`
+  carries only the newest 50 (`DELETED_EXPORT_LIMIT`), the JSON backup all of it —
+  and an import unions it with the local one
   before merging codes, so a code deleted on one device disappears on the others.
   `saveWallet`'s reconcile and the import merge filter those ids, so a stale tab or an
   old export can't resurrect a deleted code. Don't splice `actionCodes` by hand.

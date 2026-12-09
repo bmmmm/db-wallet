@@ -112,10 +112,12 @@ Gut zu wissen:
   Fassung ändert nichts.
 - Codes **laufen nicht ab** — Widerruf = Bearbeiten (Key-Rotation) oder Löschen;
   der Key ist das einzige Geheimnis.
-- Löschen merkt sich die Code-ID (`deletedActionCodes`, die 50 neuesten).
+- Löschen merkt sich die Code-ID (`deletedActionCodes`, lokal bis zu 1000).
   Ein anderer Tab oder ein Import eines älteren Exports holt den Code nicht zurück.
-  Die Liste reist im Export mit (QR/Link und JSON): importiert ein anderes Gerät
-  den Export, verschwindet der Code auch dort.
+  Die Liste reist im Export mit — im QR/Link die 50 neuesten, im JSON-Backup die
+  ganze: importiert ein anderes Gerät den Export, verschwindet der Code auch dort.
+  Verpasst ein Gerät zwischen zwei QR-Synchronisierungen mehr als 50 Löschungen,
+  behält es die älteren Codes, bis ein JSON-Backup sie nachbringt.
 - Max. 6 Codes pro Wallet empfohlen; ab 10 bleiben die 10 zuletzt **bearbeiteten**
   (nicht „benutzten").
 - Globale Codes validieren Typ (`d`/`g`) und Menge (`1`–`100`).
