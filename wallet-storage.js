@@ -799,13 +799,31 @@
   let hasShownWalletReplacedError = false;
 
   // Why the last saveWallet call refused: "reserved" (userId collides with an
-  // internal key), "replaced" (walletId changed in another tab, P1.9), "quota"
+  // internal key), "replaced" (walletId changed in another tab, P1.9),
+  // "removed" (deleted in another tab, H3.7), "quota"
   // (the write itself failed), or null after a successful save. Callers that
   // report the failure themselves (import) pick their message by it.
   let lastSaveError = null;
 
   function getLastSaveError() {
     return lastSaveError;
+  }
+
+  // Wallets this page saw deleted in another tab (H3.7). While the record
+  // stays gone, a save of such a wallet is refused: the stale page would
+  // re-create it empty under a new walletId. A wallet created anew elsewhere
+  // has another walletId, so the stale-tab guard (P1.9) takes over then.
+  const removedElsewhere = new Set();
+
+  function markRemovedElsewhere(userId) {
+    if (typeof userId === "string" && userId) removedElsewhere.add(userId);
+  }
+
+  function notifyWalletRemoved(userId) {
+    helpers.notify(
+      `Das Wallet „${userId}“ wurde in einem anderen Tab gelöscht — nichts gespeichert.`,
+      { kind: "error" },
+    );
   }
 
   // P1.9 in the status line: the stale tab can only reload, so offer that.
@@ -860,6 +878,12 @@
           { kind: "error" },
         );
       }
+      return false;
+    }
+
+    if (removedElsewhere.has(wallet.userId) && !safeLocalStorageGetItem(storageKey)) {
+      lastSaveError = "removed";
+      if (!quiet) notifyWalletRemoved(wallet.userId);
       return false;
     }
 
@@ -1144,6 +1168,7 @@
     loadWallet,
     saveWallet,
     getLastSaveError,
+    markRemovedElsewhere,
     notifyWalletReplaced,
     getAllWallets,
     walletBackupData,

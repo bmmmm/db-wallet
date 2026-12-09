@@ -167,6 +167,22 @@
     window.location.href = "wallet.html#" + userId;
   }
 
+  // A card's "Öffnen": the list may be out of date (deleted in another tab,
+  // H3.7), and wallet.html would create the missing name anew, empty.
+  function openListedUser(userId) {
+    if (!userIdExists(userId)) {
+      renderExistingUsers();
+      helpers.notify(`Das Wallet „${userId}“ gibt es auf diesem Gerät nicht mehr.`);
+      focusEl(document.getElementById("username"));
+      return;
+    }
+    openUser(userId);
+  }
+
+  // The names the list shows now, so a storage event re-renders it only when
+  // a wallet came or went (a booking elsewhere keeps the focus where it is).
+  let renderedUserIds = null;
+
   // P4.5: the wallets on this device, above the "open or create" field.
   // "Öffnen" and "Löschen" sit apart, "Löschen" in --danger.
   function renderExistingUsers() {
@@ -177,6 +193,7 @@
     const reg = loadRegistry();
     const wallets = getAllWallets();
     const userIds = Object.keys(wallets).sort((a, b) => a.localeCompare(b));
+    renderedUserIds = userIds.join("\n");
 
     container.innerHTML = "";
     if (section) section.hidden = !userIds.length;
@@ -224,7 +241,7 @@
       btnOpen.textContent = "Öffnen";
       btnOpen.dataset.openUser = userId;
       btnOpen.setAttribute("aria-label", `Wallet „${userId}“ öffnen`);
-      btnOpen.addEventListener("click", () => openUser(userId));
+      btnOpen.addEventListener("click", () => openListedUser(userId));
 
       const btnDelete = document.createElement("button");
       btnDelete.type = "button";
@@ -641,6 +658,12 @@
     if (themeApi && typeof themeApi.initThemeSelector === "function") {
       themeApi.initThemeSelector();
     }
+
+    // Another tab added or deleted a wallet: the list follows (H3.7).
+    window.addEventListener("storage", (e) => {
+      if (e && e.key !== null && !String(e.key).startsWith(STORAGE_PREFIX)) return;
+      if (sortedUserIds().join("\n") !== renderedUserIds) renderExistingUsers();
+    });
 
     // The list first, so it shows behind a link's "open?" question.
     renderExistingUsers();

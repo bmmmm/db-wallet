@@ -662,7 +662,11 @@
     }
 
     let handlingHash = false;
+    // Set once the wallet was deleted in another tab (enterRemovedState, H3.7).
+    let walletRemoved = false;
     async function handleHashChange() {
+      // Deleted elsewhere: the no-wallet listener reloads into a fresh boot.
+      if (walletRemoved) return;
       if (handlingHash) return;
       handlingHash = true;
       try {
@@ -823,7 +827,27 @@
     // change, reload from storage and re-render. saveWallet already union-merges
     // on write, so this is purely for UI freshness (the storage event never
     // fires in the tab that wrote it, so there is no feedback loop).
+    //
+    // A delete there (the start page's "Löschen") leaves this page in the
+    // no-wallet state (H3.7): the old view showed 0/0/0 and the next booking
+    // re-created the wallet empty. The name leaves the address bar so a
+    // reload doesn't create it either, and saveWallet refuses it from now on.
+    function enterRemovedState() {
+      if (walletRemoved) return;
+      walletRemoved = true;
+      storage.markRemovedElsewhere(userId);
+      helpers.cancelConfirm();
+      if (historyUi && typeof historyUi.reset === "function") historyUi.reset();
+      clearExport();
+      helpers.replaceHashSilently("");
+      enterNoWalletState(`Das Wallet „${userId}“ wurde in einem anderen Tab gelöscht.`);
+    }
     function reloadFromStorage() {
+      if (walletRemoved) return;
+      if (!storage.userIdExists(userId)) {
+        enterRemovedState();
+        return;
+      }
       const reloaded = loadWallet(userId);
       if (reloaded) {
         wallet = reloaded;

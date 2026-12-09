@@ -63,7 +63,7 @@ Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 - [x] H3.4 Action-Code-Panel bei Speicherfehler
 - [x] H3.5 Undo-Rückfrage nur nach einer echten Löschung
 - [x] H3.6 Bearbeiten von Datum und Menge prüft die Bezahlgrenze
-- [ ] H3.7 In einem anderen Tab gelöschtes Wallet
+- [x] H3.7 In einem anderen Tab gelöschtes Wallet
 - [ ] H4.1 Widerruf erreicht das Zweitgerät (E8)
 - [ ] H4.2 Limits für Action-Code-Buchungen (E10)
 - [ ] H4.3 Löschliste: herausgefallene Codes bleiben gelöscht (E11)
@@ -395,6 +395,13 @@ ein gelöschtes Wallet vermutlich leer neu an (nur gelesen).
 
 **Abnahme.** Neuer Test auf der Wallet-Seite: `removeItem` plus `storage`-Event mit
 `newValue: null`, Hinweis sichtbar, `btn-drink` speichert nichts.
+
+**Erledigt.** `tests/h3-7-deleted-elsewhere.test.js` (auch `pageshow` aus dem bfcache und
+ein Link danach, der die Seite neu lädt). Die Startseite war bestätigt: ohne
+`storage`-Listener blieb die Karte stehen, und ihr „Öffnen“ legte das Wallet leer neu an.
+Jetzt folgt die Liste den `storage`-Events, und „Öffnen“ prüft, ob es das Wallet noch gibt
+(`tests/p4-5-start-page.test.js`). Rest: Ein Wallet, dessen erstes Speichern beim Booten
+schon scheiterte, gilt nach einer Rückkehr aus dem bfcache als gelöscht.
 
 ## Phase 4: Action Codes, Widerruf und Limits (nach Entscheidung)
 

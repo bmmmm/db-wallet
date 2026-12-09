@@ -40,10 +40,13 @@
   // A refused save: after a reset in another tab only a reload helps (P1.9),
   // otherwise storage is full or blocked.
   function reportSaveFailure(ctx) {
-    if (storage.getLastSaveError() === "replaced") {
+    const why = storage.getLastSaveError();
+    if (why === "replaced") {
       storage.notifyWalletReplaced();
       return;
     }
+    // saveWallet has said it: deleted in another tab (H3.7).
+    if (why === "removed") return;
     ctx.dialogAlert(SAVE_FAILED_MESSAGE);
   }
 

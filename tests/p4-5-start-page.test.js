@@ -627,3 +627,28 @@ test("storage: walletBackupData is the shape wallet.html exports", () => {
   assert.equal(S.walletBackupFileName("jörg x", "2026-11-17", "backup"), "db-wallet-j_rg_x-2026-11-17-backup.json");
   assert.equal(S.walletBackupFileName("max", "2026-11-17", ""), "db-wallet-max-2026-11-17.json");
 });
+
+// H3.7: the list follows deletes in another tab, and "Öffnen" on a card that
+// is out of date does not re-create the deleted wallet empty.
+test("the wallet list follows a delete in another tab", async () => {
+  const storage = seedStorage({ anna: 1, max: 2 });
+  const w = await bootIndex({ storage });
+  assert.ok(cardOf(w, "max"));
+  storage.removeItem("db-wallet:max");
+  w._dispatch("storage", { key: "db-wallet:max", newValue: null });
+  await settle();
+  assert.equal(cardOf(w, "max"), undefined);
+  assert.ok(cardOf(w, "anna"));
+});
+
+test("Öffnen on a wallet deleted meanwhile opens nothing", async () => {
+  const storage = seedStorage({ anna: 1, max: 2 });
+  const w = await bootIndex({ storage });
+  const open = btnIn(cardOf(w, "max"), "wallet-open");
+  storage.removeItem("db-wallet:max"); // no event: e.g. missed while frozen
+  open.click();
+  await settle();
+  assert.deepEqual(visited(w), [], "no wallet.html#max");
+  assert.match($(w, "status-text").textContent, /„max“ gibt es auf diesem Gerät nicht mehr/);
+  assert.equal(cardOf(w, "max"), undefined, "the list is read again");
+});

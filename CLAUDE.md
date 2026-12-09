@@ -189,6 +189,11 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   still holds every event it was loaded with (two tabs opening a new wallet). A reset
   replaces the stored record (never removes it first); if that save fails, the tab
   and the store keep the old wallet and the user gets "Zurücksetzen fehlgeschlagen".
+  A wallet **deleted** in another tab (H3.7): `wallet.html` goes to the no-wallet
+  state with a notice and drops the name from the address bar, and `saveWallet`
+  refuses that name while its record stays gone (`storage.markRemovedElsewhere`,
+  `lastSaveError` "removed"). The start page's list follows `storage` events; a
+  card's "Öffnen" on a wallet deleted meanwhile opens nothing.
 - **Notices go to the status line, not `alert()`** — `dbWalletHelpers.notify(text,
   {kind:"error", sticky, action:{label, run}})` writes `#status-line` (on
   `wallet.html` and `index.html`; `#status-text` is the page's one `role="status"`,
