@@ -80,7 +80,7 @@ test("JS: every display toggle treats an unset inline display as hidden", () => 
     const src = read(f);
     for (const m of src.matchAll(/([\w.]+)\.style\.display\s*===\s*"none"/g)) {
       const tail = src.slice(m.index, m.index + 200);
-      if (!new RegExp(m[1].replace(/\./g, "\\.") + '\\.style\\.display\\s*===\\s*""').test(tail)) {
+      if (!new RegExp(m[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '\\.style\\.display\\s*===\\s*""').test(tail)) {
         offenders.push(`${f}: ${m[1]}`);
       }
     }

@@ -26,7 +26,7 @@ function rules(css) {
 }
 
 const has = (body, prop, value) =>
-  new RegExp(`(^|;|\\s)${prop}\\s*:\\s*${value.replace(/[()]/g, "\\$&")}\\s*(;|$)`).test(body);
+  new RegExp(`(^|;|\\s)${prop}\\s*:\\s*${value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*(;|$)`).test(body);
 
 test("style.css: border + radius + background of the card look live only in .panel/.card", () => {
   const all = rules(CSS);

@@ -26,42 +26,29 @@
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
 
-  function randomId(len = 6) {
-    const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+  // Every random value comes from crypto.getRandomValues: every supported
+  // browser has it, also outside a secure context, so there is no
+  // Math.random fallback. Rejection sampling keeps the alphabet uniform
+  // (`byte % 62` would favour the first 8 characters).
+  function randomChars(chars, len) {
+    const limit = 256 - (256 % chars.length);
+    const buf = new Uint8Array(Math.min(4096, Math.max(16, len * 2)));
     let out = "";
-    for (let i = 0; i < len; i++) {
-      out += chars[Math.floor(Math.random() * chars.length)];
+    while (out.length < len) {
+      crypto.getRandomValues(buf);
+      for (let i = 0; i < buf.length && out.length < len; i++) {
+        if (buf[i] < limit) out += chars[buf[i] % chars.length];
+      }
     }
     return out;
   }
 
+  function randomId(len = 6) {
+    return randomChars("abcdefghijklmnopqrstuvwxyz0123456789", len);
+  }
+
   function randomToken(len = 18) {
-    const chars =
-      "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
-    try {
-      if (
-        typeof crypto !== "undefined" &&
-        crypto &&
-        typeof crypto.getRandomValues === "function"
-      ) {
-        const bytes = new Uint8Array(len);
-        crypto.getRandomValues(bytes);
-        let out = "";
-        for (let i = 0; i < bytes.length; i++) {
-          out += chars[bytes[i] % chars.length];
-        }
-        return out;
-      }
-    } catch (e) {
-      // ignore
-    }
-
-    let out = "";
-    for (let i = 0; i < len; i++) {
-      out += chars[(Math.random() * chars.length) | 0];
-    }
-    return out;
+    return randomChars("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", len);
   }
 
   function base64UrlFromBinary(binary) {
@@ -73,13 +60,7 @@
 
   function randomWalletId(bytesLen = 12) {
     const bytes = new Uint8Array(bytesLen);
-    if (typeof crypto !== "undefined" && crypto && crypto.getRandomValues) {
-      crypto.getRandomValues(bytes);
-    } else {
-      for (let i = 0; i < bytes.length; i++) {
-        bytes[i] = Math.floor(Math.random() * 256);
-      }
-    }
+    crypto.getRandomValues(bytes);
 
     let binary = "";
     for (let i = 0; i < bytes.length; i++) {
@@ -420,6 +401,16 @@
       .replace(/\s+/g, "-")
       .replace(/[^a-z0-9_-]/g, "")
       .slice(0, 64);
+  }
+
+  // The address of another page of the app with `hash` as its fragment. The
+  // fragment goes in through URL, never by concatenating into href, so no
+  // value (a pasted link, a wallet name) can change the page or the scheme —
+  // only what follows "#". An empty hash drops the fragment.
+  function pageHref(page, hash) {
+    const url = new URL(page, window.location.href);
+    url.hash = String(hash == null ? "" : hash).replace(/^#/, "");
+    return url.href;
   }
 
   // Replace the URL fragment in place (history.replaceState): no new session
@@ -821,6 +812,7 @@
     randomId,
     randomToken,
     randomWalletId,
+    pageHref,
     base64UrlEncode,
     base64UrlEncodeBytes,
     base64UrlDecode,
