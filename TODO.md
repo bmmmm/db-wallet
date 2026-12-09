@@ -11,6 +11,13 @@ an export that contains deletions. What users see during the update is in README
 § Update; `node scripts/upgrade-check.js <published commit>` measures it before
 a push to `main` (docs/upgrade-compat.md).
 
+## Bughunt 2026-12-09
+
+[`docs/bughunt-plan.md`](docs/bughunt-plan.md): 26 findings (4 S1, 13 S2, 9 S3) in 23
+packages H1.1 to H5.6, nothing fixed yet. Start with H1.1 (the Pages workflow, no app
+release). H2.4 and H4.1 to H4.3 wait for the decisions E8 to E11 listed there. The
+repro scripts are in `docs/bughunt-repro/`.
+
 ## With the next release
 
 Not urgent, and not worth a release of its own: each one shows every device the
