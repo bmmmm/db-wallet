@@ -240,3 +240,45 @@ test("drawQrToCanvas returns the QrCode it drew (also without a 2d context)", ()
   const bare = { width: 0, height: 0, getContext: () => null };
   assert.equal(H.drawQrToCanvas(bare, "abc", { scale: 2 }).size, bare.width / 2 - 8);
 });
+
+// H3.5: an undo's tombstone is not a deletion — only a row delete makes the
+// next undo ask. The mark is local (survives a reload, never exported).
+test("undo after undo asks nothing; undo after a row delete asks once", () => {
+  const w = makeEnv({ deviceKey: "devA" });
+  const S = w.dbWalletStorage;
+  const A = w.dbWalletActions;
+  const { ctx, state } = makeActionsCtx(w, S.loadWallet("anna"));
+  for (let i = 0; i < 3; i++) assert.equal(A.bookDrink(ctx), true);
+  assert.equal(A.undoLast(ctx), true);
+  state.wallet = S.loadWallet("anna");
+  assert.equal(A.undoLast(ctx), true);
+  assert.deepEqual(state.confirms, [], "no deletion happened");
+
+  const row = S.loadWallet("anna").events.find((e) => e.t === "d" && !S.loadWallet("anna").events.some((x) => x.ref === e.id));
+  state.wallet = S.loadWallet("anna");
+  assert.equal(A.bookDrink(ctx), true);
+  state.wallet = S.loadWallet("anna");
+  assert.equal(A.deleteEntry(ctx, row.id), true);
+  assert.equal(state.confirms.length, 1, "the delete asked");
+  state.wallet = S.loadWallet("anna"); // after a reload the mark is still there
+  assert.equal(A.undoLast(ctx), true);
+  assert.equal(state.confirms.length, 2);
+  assert.match(state.confirms[1], /letzte Aktion war eine Löschung/);
+});
+
+test("the row-delete mark stays local: the codec does not carry it", () => {
+  const a = makeEnv({ deviceKey: "devA" });
+  const S = a.dbWalletStorage;
+  const first = book(a, "anna", "d", 1, Date.now() - 60000);
+  book(a, "anna", "d", 1, Date.now());
+  const { ctx } = makeActionsCtx(a, S.loadWallet("anna"));
+  assert.equal(a.dbWalletActions.deleteEntry(ctx, first.id), true);
+  const wallet = S.loadWallet("anna");
+  const tomb = wallet.events.find((e) => e.t === "x");
+  assert.equal(S.resolveUndoTarget(wallet).afterDeletion, true);
+  const I = a.dbWalletImportV2;
+  const decoded = I.decodeImportV2Bytes(I.encodeImportV2Bytes(wallet, ""));
+  const plainTomb = plain(decoded.events.find((e) => e.t === "x"));
+  assert.deepEqual(Object.keys(plainTomb).sort(), ["id", "ref", "t", "ts"]);
+  assert.equal(plainTomb.id, tomb.id);
+});

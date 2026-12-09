@@ -272,15 +272,21 @@
   // The tombstone of a delete/undo: `refId` is the entry's root id. Its ts
   // counts nowhere (P5.5: the fold ignores the order of tombstones, undo
   // finds the newest own event by seq), so it is simply now.
-  function buildTombstoneEvent(wallet, refId) {
+  // opts.rowDelete marks the tombstone of a deleted history row (`del: 1`):
+  // the next undo asks only after such a deletion, not after an undo (H3.5).
+  // The mark is local — the codec writes only id/t/ref/ts and the import
+  // whitelist drops it — so it matters only for this device's own events.
+  function buildTombstoneEvent(wallet, refId, opts) {
     const ref = typeof refId === "string" ? refId.trim() : "";
     if (!ref) return null;
-    return {
+    const ev = {
       id: nextEventId(wallet),
       t: "x",
       ref,
       ts: Date.now(),
     };
+    if (opts && opts.rowDelete) ev.del = 1;
+    return ev;
   }
 
   // This device's newest event: the one with the highest seq on its deviceKey
@@ -330,7 +336,8 @@
     if (!target || typeof target.id !== "string" || !target.id) return null;
 
     // afterDeletion = the last appended event was a real DELETE: a tombstone
-    // that is neither itself neutralized nor a neutralizer (a tombstone-of-a-
+    // with the local row-delete mark (an undo's tombstone has none, H3.5) that
+    // is neither itself neutralized nor a neutralizer (a tombstone-of-a-
     // tombstone, i.e. an undo-of-delete — its ref names a neutralized tombstone).
     // "Last appended" is this device's newest event (the highest own seq), not
     // the end of the canonical order: since P5.4 another device's event of the
@@ -345,6 +352,7 @@
     const afterDeletion = !!(
       lastAppended &&
       lastAppended.t === "x" &&
+      lastAppended.del === 1 &&
       typeof lastAppended.id === "string" &&
       lastAppended.id &&
       !neutralized.has(lastAppended.id) &&
@@ -478,6 +486,9 @@
       // unsigned varint writer throw (bricking every QR/link export).
       patch("ts", validTs(parsedTs) ? parsedTs : 0);
     }
+
+    // The local row-delete mark (H3.5) exists only on a tombstone.
+    if (ev.del !== undefined && !(ev.t === "x" && ev.del === 1)) patch("del", undefined);
 
     if (ev.t === "p") {
       if (ev.n !== undefined) patch("n", undefined);

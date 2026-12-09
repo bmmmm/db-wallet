@@ -125,7 +125,9 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
 - **Undo is monotonic** — it removes the last *visible* entry (tombstoning its root);
   it does not revert a deletion (that would ping-pong with its own tombstones). It
   confirms when the previous action was a deletion (this device's newest event, the
-  highest own seq, is a delete tombstone). `applyTombstones` still treats a
+  highest own seq, is a row-delete tombstone: `deleteEntry` marks it `del: 1`, a
+  local field the codec and the import whitelist drop; an undo's tombstone has no
+  mark, H3.5). `applyTombstones` still treats a
   tombstone-of-a-tombstone as an un-delete for data/merge robustness.
 - **QR export is minute-resolution + a bearer credential** — `tsMs` is quantized to
   the minute on encode (balance-neutral: the order is by minute + ids anyway; events

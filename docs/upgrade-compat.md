@@ -236,3 +236,9 @@ auf einem echten Handy ist weiter offen (O1 in `open-points.md`).
   dessen hash53 unter 2^40 liegt (eins zu 8192), ordnet jetzt auf jedem Gerät
   nach seiner Sequenz statt unter allen neuen Edits; auf dem Gerät mit dem
   v1-Original kann sich der Saldo dann ebenfalls einmal ändern.
+- **H3.5 Undo-Rückfrage.** Die Rückfrage „Die letzte Aktion war eine Löschung“
+  kommt nur noch nach einem Tombstone mit dem lokalen Merkzeichen `del: 1`.
+  Löschungen aus der Zeit vor dem Update tragen es nicht: Direkt nach dem Update
+  fragt das erste „Rückgängig“ nach so einer Löschung nicht nach. Ein alter Tab
+  schreibt das Merkzeichen nicht und fragt weiter nach jedem Tombstone. Codec und
+  Import bleiben unverändert (das Feld wird weder geschrieben noch übernommen).

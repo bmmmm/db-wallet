@@ -203,7 +203,8 @@ wird **nie** in-place geändert — der Merge dedupliziert strikt nach `id`.
 Reihenfolge: nach der Minute von `ts`, dann nach Root-ID, dann nach ID (Gerät,
 dann numerische base36-`seq`, nicht lexikalisch) — so sortiert jedes Gerät gleich.
 Undo ist **monoton** (entfernt den letzten sichtbaren Eintrag) und
-fragt nach, wenn die letzte Aktion eine Löschung war.
+fragt nach, wenn die letzte Aktion das Löschen einer Zeile war (nicht nach einem
+anderen „Rückgängig“; das Merkzeichen `del: 1` am Tombstone bleibt lokal).
 
 **Core (Logik / Codec / Storage):**
 

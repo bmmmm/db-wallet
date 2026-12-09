@@ -378,7 +378,7 @@
           notify(ctx, "Dieser Eintrag ist schon entfernt.");
           return false;
         }
-        if (!persistEvents(ctx, current, [buildTombstoneEvent(current, rootId)])) return false;
+        if (!persistEvents(ctx, current, [buildTombstoneEvent(current, rootId, { rowDelete: true })])) return false;
         ctx.clearExport();
         ctx.onStateChanged();
         notify(ctx, `Eintrag gelöscht · ${balanceText(ctx)}`);
