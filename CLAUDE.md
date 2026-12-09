@@ -263,7 +263,8 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   `<main>`: wallet list (`#existing-users-section`, hidden while empty; cards with
   "Öffnen" and a separate `.btn-danger` "Löschen"), "Wallet öffnen oder anlegen",
   "Link einfügen", import/raw (with "Alle löschen" in `.danger-zone`), theme.
-  An existing name **opens** that wallet (never `makeUniqueUserId` here);
+  An existing name **opens** that wallet (never `makeUniqueUserId` here; a reserved
+  name like "theme" maps to `user-theme` for good, `ensureNonReservedUserId`, H5.2);
   `normalizeUserId` spells out ä/ö/ü/ß and strips other accents, everywhere
   (imports too). "Link einfügen" (`hashFromPastedLink` in `index-ui.js`) takes only
   the part after `#`/`%23` and hands import/`ac:`/`acg:` hashes to `wallet.html`;

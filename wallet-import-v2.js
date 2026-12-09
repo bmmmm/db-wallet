@@ -1147,10 +1147,13 @@
   function resolveUserIdForImport(remote) {
     const remoteWalletId =
       typeof remote.walletId === "string" ? remote.walletId : "";
-    const remoteUserId =
+    // A reserved name is mapped first (H5.2), so the conflict check below
+    // sees the name the wallet will really get.
+    const remoteUserId = ensureNonReservedUserId(
       typeof remote.userId === "string" && remote.userId
         ? sanitizeImportedUserId(remote.userId)
-        : "user-" + randomId();
+        : "user-" + randomId(),
+    );
 
     let userId = remoteUserId;
     if (remoteWalletId) {

@@ -187,3 +187,19 @@ test("H2.3: an imported ts beyond the largest date is clamped, the export still 
     assert.doesNotThrow(() => I.encodeImportV2Bytes(wal, null), `ts ${ts}`);
   }
 });
+
+// H5.2: a reserved name maps to "user-<name>" before the conflict check, so an
+// import named "theme" never merges into another wallet called "user-theme".
+test("an import with a reserved name keeps apart from a foreign user-<name>", () => {
+  const w = makeEnv({ deviceKey: "devB" });
+  const S = w.dbWalletStorage;
+  const I = w.dbWalletImportV2;
+  const mine = S.loadWallet("user-theme");
+  assert.equal(S.appendEvents(mine, [S.newEvent(mine, "d", 2)]), true);
+  const remote = { userId: "theme", walletId: "BBBBBBBBBBBBBBBB", v: 2, events: [{ id: "devA.1", t: "d", n: 1, ts: 1700000000000 }] };
+  const built = I.buildImportedWallet(remote);
+  assert.notEqual(built.userId, "user-theme");
+  assert.match(built.userId, /^user-theme-/);
+  const same = I.buildImportedWallet({ userId: "theme", walletId: mine.walletId, v: 2, events: [] });
+  assert.equal(same.userId, "user-theme", "the same walletId joins it");
+});

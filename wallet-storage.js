@@ -58,13 +58,12 @@
     if (!raw) {
       return makeUniqueUserId("user-" + randomId());
     }
-    if (isReservedHashPrefix(raw)) {
-      return makeUniqueUserId("user-" + raw);
+    // A reserved name maps to "user-<name>" for good, so typing "theme"
+    // again opens that wallet instead of making user-theme-2, -3, … (H5.2).
+    if (isReservedHashPrefix(raw) || isReservedStorageKey(STORAGE_PREFIX + raw)) {
+      return "user-" + raw;
     }
-    if (!isReservedStorageKey(STORAGE_PREFIX + raw)) {
-      return raw;
-    }
-    return makeUniqueUserId("user-" + raw);
+    return raw;
   }
 
   // When storage is unavailable (private mode / quota) the generated key can't be

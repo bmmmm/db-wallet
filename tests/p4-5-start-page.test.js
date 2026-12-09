@@ -652,3 +652,19 @@ test("Öffnen on a wallet deleted meanwhile opens nothing", async () => {
   assert.match($(w, "status-text").textContent, /„max“ gibt es auf diesem Gerät nicht mehr/);
   assert.equal(cardOf(w, "max"), undefined, "the list is read again");
 });
+
+// H5.2: a reserved name ("theme", "device", "registry") maps to "user-<name>"
+// for good; it used to make a new unique name every time (user-theme-2, …).
+test("a reserved name opens the same wallet every time", async () => {
+  const storage = seedStorage({ "user-theme": 3 });
+  const w = await bootIndex({ storage });
+  const input = $(w, "username");
+  input.value = "Theme";
+  input.dispatch("input");
+  assert.equal($(w, "username-hint").textContent, "Öffnet das vorhandene Wallet „user-theme“.");
+  $(w, "btn-start").click();
+  assert.deepEqual(visited(w).map(String), [BASE + "wallet.html#user-theme"]);
+  const S = w.dbWalletStorage;
+  assert.equal(S.ensureNonReservedUserId("device"), "user-device");
+  assert.equal(S.ensureNonReservedUserId("registry"), "user-registry");
+});
