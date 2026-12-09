@@ -465,6 +465,9 @@ test("the migration UI is gone: no button, no version label, no prompt", () => {
   const hits = (f, re) => (read(f).match(re) || []).join(" ");
   assert.equal(hits("wallet.html", /btn-migrate|wallet-version/g), "");
   assert.equal(hits("style.css", /#btn-migrate|\.wallet-version/g), "");
+  // The import preview dropped the same label (TODO.md "With the next release").
+  assert.equal(hits("preview.html", /wallet-version/g), "");
+  assert.equal(hits("import-preview.js", /wallet-version|elWalletVersion/g), "");
   assert.equal(hits("wallet-ui.js", /prompt\(/g), "");
   assert.equal(
     hits("wallet-ui.js", /runMigrationDialog|migrateWalletNow|needsMigration|getWalletVersion|btnMigrate|elWalletVersion|updateHeaderUi/g),

@@ -734,9 +734,11 @@
     // bytes), fnv1a64 over everything before it must match. Doing it here — not
     // in the extension loop — means a corrupt upstream tag/version byte (which
     // would make that loop break early) can't slip a corrupt payload through.
-    // Codec 2 payloads without a ck trailer (encoders before 4c46261) skip the
-    // check. Every codec 3 encoder writes ck, so a codec 3 payload without it
-    // was cut off — e.g. an i2u: link, which has no gzip CRC.
+    // Every payload needs the trailer (E9, H2.4): an i2u: link has no gzip
+    // CRC, and a codec 2 link cut at a block boundary imported silently (an
+    // edit without its "se" block counted twice, for good). Exports from
+    // before 4c46261 (2026-06-21) carry no ck and get the same "truncated"
+    // message: export anew, or take the JSON backup.
     const tlen = bytes.length;
     const hasChecksum =
       tlen >= 7 &&
@@ -754,8 +756,8 @@
       if (stored !== actual) {
         throw importError("checksum", "Import checksum mismatch");
       }
-    } else if (bytes[3] === 3) {
-      throw importError("truncated", "Codec 3 payload without checksum");
+    } else {
+      throw importError("truncated", "Payload without checksum");
     }
 
     const header = decodeV2Header(bytes, 4);
@@ -1079,15 +1081,20 @@
       }
     }
 
-    // optional extension: deleted action codes ("dc", v1) — the deletion list
-    // (wallet.deletedActionCodes: id -> deletedAt ms, newest 50), so an import
+    // optional extension: deleted action codes ("dc", v1) — the newest 50 of
+    // the deletion list (wallet.deletedActionCodes: id -> deletedAt ms; the
+    // wallet keeps up to 1000, the JSON backup all of them, H4.3), so an import
     // on another device removes a code deleted here (E4). Written AFTER "gc"
     // and BEFORE "ck" (covered by the checksum); an OLD decoder stops here and
     // only misses the deletions.
     let deletedCodes = null;
     try {
       if (wallet && wallet.deletedActionCodes) {
-        deletedCodes = actionCodesApi.normalizeDeletedActionCodes(wallet.deletedActionCodes);
+        deletedCodes = actionCodesApi.normalizeDeletedActionCodes(
+          wallet.deletedActionCodes,
+          Date.now(),
+          actionCodesApi.DELETED_EXPORT_LIMIT || 50,
+        );
       }
     } catch (e) {
       console.warn("db-wallet: encode-v2 deleted action codes failed", e);
@@ -1147,10 +1154,13 @@
   function resolveUserIdForImport(remote) {
     const remoteWalletId =
       typeof remote.walletId === "string" ? remote.walletId : "";
-    const remoteUserId =
+    // A reserved name is mapped first (H5.2), so the conflict check below
+    // sees the name the wallet will really get.
+    const remoteUserId = ensureNonReservedUserId(
       typeof remote.userId === "string" && remote.userId
         ? sanitizeImportedUserId(remote.userId)
-        : "user-" + randomId();
+        : "user-" + randomId(),
+    );
 
     let userId = remoteUserId;
     if (remoteWalletId) {
@@ -1160,8 +1170,11 @@
       } else if (userIdExists(userId)) {
         const existingWalletId = walletIdForUserId(userId);
         if (existingWalletId !== remoteWalletId) {
+          // The walletId is unchecked here: the suffix goes through the
+          // name normalizer like every name ("<b>#x" made "anna-<b>#", H5.5).
           const suffix = remoteWalletId.slice(0, 4).toLowerCase();
-          userId = makeUniqueUserId(`${userId}-${suffix}`);
+          const named = normalizeUserId(`${userId}-${suffix}`).replace(/-+$/, "");
+          userId = makeUniqueUserId(named || userId);
         }
       }
     }
@@ -1206,6 +1219,56 @@
       out.push(norm || picked);
     }
     return out;
+  }
+
+  // Notes the exporting device as a sync partner (local only; the sync line
+  // reads updatedAt and commonEventCount).
+  function trackSyncPeer(local, remote) {
+    // null-prototype map without prototype-chain keys: peerKey is derived
+    // from the imported deviceId/walletId (see storage.normalizeSyncPeers).
+    local.syncPeers = storage.normalizeSyncPeers(local.syncPeers);
+
+    const peerKeyRaw =
+      remote && typeof remote.deviceId === "string" && !("seq" in remote) // only V2 "sp" extension, not JSON export field
+        ? remote.deviceId.trim()
+        : "";
+    // A "__proto__"/"constructor"/"prototype" deviceId is never a peer key;
+    // fall back to the walletId-derived key like a missing deviceId.
+    let peerKey = storage.isForbiddenMapKey(peerKeyRaw) ? "" : peerKeyRaw;
+    // The own export opened on this device is no sync partner (H5.3): the
+    // sync line would show and turn red after 10 days.
+    if (peerKey && peerKey === getDeviceKey()) return;
+    if (!peerKey) {
+      const wid =
+        remote && typeof remote.walletId === "string" ? remote.walletId : "";
+      peerKey = wid ? "remote-" + wid.slice(0, 8) : "remote-unknown";
+    }
+
+    const existing = Object.prototype.hasOwnProperty.call(
+      local.syncPeers,
+      peerKey,
+    )
+      ? local.syncPeers[peerKey]
+      : null;
+    const peer =
+      existing && typeof existing === "object" && !Array.isArray(existing)
+        ? existing
+        : {};
+
+    if (!peer.label) {
+      peer.label = "Remote";
+    }
+
+    const remoteEvents = Array.isArray(remote && remote.events)
+      ? remote.events
+      : [];
+
+    peer.updatedAt = Date.now();
+    // One-way import: common = remote events (all now in local), not merged
+    // length — otherwise local-only events never show as sync-delta. (The
+    // sync line reads only this and updatedAt.)
+    peer.commonEventCount = Math.min(remoteEvents.length, local.events.length);
+    local.syncPeers[peerKey] = peer;
   }
 
   function buildImportedWallet(remote) {
@@ -1346,48 +1409,7 @@
 
     // sync status tracking (local-only)
     try {
-      // null-prototype map without prototype-chain keys: peerKey is derived
-      // from the imported deviceId/walletId (see storage.normalizeSyncPeers).
-      local.syncPeers = storage.normalizeSyncPeers(local.syncPeers);
-
-      const peerKeyRaw =
-        remote && typeof remote.deviceId === "string" && !("seq" in remote) // only V2 "sp" extension, not JSON export field
-          ? remote.deviceId.trim()
-          : "";
-      // A "__proto__"/"constructor"/"prototype" deviceId is never a peer key;
-      // fall back to the walletId-derived key like a missing deviceId.
-      let peerKey = storage.isForbiddenMapKey(peerKeyRaw) ? "" : peerKeyRaw;
-      if (!peerKey) {
-        const wid =
-          remote && typeof remote.walletId === "string" ? remote.walletId : "";
-        peerKey = wid ? "remote-" + wid.slice(0, 8) : "remote-unknown";
-      }
-
-      const existing = Object.prototype.hasOwnProperty.call(
-        local.syncPeers,
-        peerKey,
-      )
-        ? local.syncPeers[peerKey]
-        : null;
-      const peer =
-        existing && typeof existing === "object" && !Array.isArray(existing)
-          ? existing
-          : {};
-
-      if (!peer.label) {
-        peer.label = "Remote";
-      }
-
-      const remoteEvents = Array.isArray(remote && remote.events)
-        ? remote.events
-        : [];
-
-      peer.updatedAt = Date.now();
-      // One-way import: common = remote events (all now in local), not merged
-      // length — otherwise local-only events never show as sync-delta. (The
-      // sync line reads only this and updatedAt.)
-      peer.commonEventCount = Math.min(remoteEvents.length, local.events.length);
-      local.syncPeers[peerKey] = peer;
+      trackSyncPeer(local, remote);
     } catch (e) {
       console.warn("db-wallet: import sync-peer tracking failed", e);
     }
@@ -1689,6 +1711,20 @@
     // type for local codes; the global 'acg:' path is self-describing and handled
     // separately.
     const type = normalizeType(match.type) || "g";
+
+    // E10/H4.2: a code stored over the booking limit (made before the limit,
+    // or imported) stays stored but books nothing until it is edited.
+    if (
+      typeof actionCodesApi.codeAmountError === "function" &&
+      actionCodesApi.codeAmountError("local", type, amount)
+    ) {
+      helpers.notify(
+        `Action Code „${match.label || ""}“ bucht ${amount} auf einmal, mehr als eine Buchung erlaubt.\nBitte den Code bearbeiten.\nBuchung verweigert.`,
+        { kind: "error" },
+      );
+      replaceHash(targetUserId);
+      return { userId: targetUserId, redirectedToPreview: false };
+    }
 
     const event = newEvent(wallet, type === "d" ? "d" : "g", amount);
     if (!appendEvents(wallet, [event])) {

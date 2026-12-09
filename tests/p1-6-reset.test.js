@@ -54,3 +54,25 @@ test("reset keeps the userId and clears codes (baseline)", () => {
   assert.equal(state.wallet.actionCodes.length, 0);
   assert.equal(w.dbWalletStorage.loadWallet("dora").events.length, 0);
 });
+
+// H2.6: a second tab booked meanwhile — the reset tab's in-memory counter is
+// behind the stored log. The first id after the reset lies above all of them.
+test("H2.6: reset in a stale tab carries the counter of the stored log", () => {
+  const { makeStorage, persisted } = require("./harness");
+  const storage = makeStorage();
+  const a = makeEnv({ storage, deviceKey: "devA" });
+  const b = makeEnv({ storage, deviceKey: "devA" });
+  const SA = a.dbWalletStorage;
+  const SB = b.dbWalletStorage;
+  const wA = SA.loadWallet("dora");
+  SA.appendEvents(wA, [SA.newEvent(wA, "d", 1), SA.newEvent(wA, "d", 1)]);
+  const wB = SB.loadWallet("dora");
+  for (let i = 0; i < 3; i++) SB.appendEvents(wB, [SB.newEvent(wB, "d", 1)]);
+  const issued = persisted(storage, "dora").events.map((e) => e.id);
+  assert.equal(issued.length, 5);
+  const { ctx, state } = makeActionsCtx(a, wA);
+  assert.equal(a.dbWalletActions.resetWallet(ctx), true);
+  const next = state.wallet;
+  const ev = SA.newEvent(next, "d", 1);
+  assert.ok(!issued.includes(ev.id), `re-issued ${ev.id}`);
+});

@@ -7,8 +7,6 @@
   const LIST_STEP = 200;
 
   let historyMode = "diagram"; // "diagram" | "log" | "raw"
-  // The raw view of the open wallet (the start page shows all wallets).
-  let rawCache = null;
   let listLimit = LIST_STEP;
 
   // The open edit form, keyed by the entry's root id: {root, values: {date,
@@ -30,7 +28,8 @@
   let onAfterRender = null;
   let onEditEntry = null;
   let onDeleteEntry = null;
-  let limits = { drinkMax: 99, creditMax: 999 };
+  // The booking limits (wallet-helpers.js); wallet-ui.js passes the same.
+  let limits = (window.dbWalletHelpers && window.dbWalletHelpers.BOOKING_LIMITS) || {};
 
   function setPressed(btn, on) {
     if (!btn) return;
@@ -349,15 +348,26 @@
       } else if (historyMode === "log") {
         if (refs.elHistoryList) renderList(summary);
       } else if (historyMode === "raw") {
-        if (!rawCache) rawCache = JSON.stringify(wallet, null, 2);
-        refs.elHistory.textContent = rawCache;
+        // No cache (H5.4): a device pick, the sync line's "passt" and an
+        // export save the wallet too, and a cached text kept the old state.
+        refs.elHistory.textContent = JSON.stringify(wallet, null, 2);
       }
       if (onAfterRender) {
         onAfterRender();
       }
     },
-    invalidateCache() {
-      rawCache = null;
+    // The raw view shows the wallet as saved: a save outside a booking (a
+    // device pick, the sync line's "passt", an export) re-renders it (H5.4).
+    refreshRaw() {
+      if (historyMode === "raw") window.dbWalletHistoryUI.render();
+    },
+    // Another wallet opens in this tab (H3.1): an open edit form, a focus to
+    // restore and the length of the list belonged to the old one — ids repeat
+    // across wallets on one device (devA.1).
+    reset() {
+      editState = null;
+      pendingFocus = null;
+      listLimit = LIST_STEP;
     },
   };
 })();

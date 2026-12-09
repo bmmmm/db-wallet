@@ -99,15 +99,25 @@ Gut zu wissen:
 
 - **Betrag und Typ** werden aus dem **gespeicherten** Code gelesen, nie aus
   manipulierbaren QR-Feldern.
-- Bearbeiten (Name/Menge/Typ) erneuert den **Key** lokal — **alte QR-Codes werden
-  beim Einlösen strikt abgelehnt**. Ein Import kann Label/Menge/Typ aktualisieren,
-  aber **nie den lokalen Key** überschreiben.
+- **Limits:** Ein Code bucht nie mehr als eine Buchung von Hand — Trinken 1 bis 99,
+  Guthaben 1 bis 999, global Trinken bis 99 und Guthaben bis 100. Das Formular lehnt
+  mehr ab (nichts wird still gekürzt) und fragt ab 20 Getränken einmal nach. Ein
+  älterer oder importierter Code über dem Limit bleibt gespeichert, bucht aber
+  nichts, bis er bearbeitet ist; ein gedrucktes `#acg:` mit 100 Getränken gilt nicht
+  mehr.
+- Bearbeiten (Name/Menge/Typ) erneuert den **Key** — **alte QR-Codes werden
+  beim Einlösen strikt abgelehnt**. Ist die importierte Fassung eines Codes neuer
+  (`updatedAt`), übernimmt der Import Label/Menge/Typ **und den Key**: Der Widerruf
+  per Bearbeiten erreicht so auch die anderen Geräte. Eine ältere oder gleich alte
+  Fassung ändert nichts.
 - Codes **laufen nicht ab** — Widerruf = Bearbeiten (Key-Rotation) oder Löschen;
   der Key ist das einzige Geheimnis.
-- Löschen merkt sich die Code-ID (`deletedActionCodes`, die 50 neuesten).
+- Löschen merkt sich die Code-ID (`deletedActionCodes`, lokal bis zu 1000).
   Ein anderer Tab oder ein Import eines älteren Exports holt den Code nicht zurück.
-  Die Liste reist im Export mit (QR/Link und JSON): importiert ein anderes Gerät
-  den Export, verschwindet der Code auch dort.
+  Die Liste reist im Export mit — im QR/Link die 50 neuesten, im JSON-Backup die
+  ganze: importiert ein anderes Gerät den Export, verschwindet der Code auch dort.
+  Verpasst ein Gerät zwischen zwei QR-Synchronisierungen mehr als 50 Löschungen,
+  behält es die älteren Codes, bis ein JSON-Backup sie nachbringt.
 - Max. 6 Codes pro Wallet empfohlen; ab 10 bleiben die 10 zuletzt **bearbeiteten**
   (nicht „benutzten").
 - Globale Codes validieren Typ (`d`/`g`) und Menge (`1`–`100`).
@@ -203,7 +213,8 @@ wird **nie** in-place geändert — der Merge dedupliziert strikt nach `id`.
 Reihenfolge: nach der Minute von `ts`, dann nach Root-ID, dann nach ID (Gerät,
 dann numerische base36-`seq`, nicht lexikalisch) — so sortiert jedes Gerät gleich.
 Undo ist **monoton** (entfernt den letzten sichtbaren Eintrag) und
-fragt nach, wenn die letzte Aktion eine Löschung war.
+fragt nach, wenn die letzte Aktion das Löschen einer Zeile war (nicht nach einem
+anderen „Rückgängig“; das Merkzeichen `del: 1` am Tombstone bleibt lokal).
 
 **Core (Logik / Codec / Storage):**
 

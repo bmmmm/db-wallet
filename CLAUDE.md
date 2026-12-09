@@ -45,7 +45,7 @@ node --test --test-timeout=60000 --test-force-exit tests/
 silently, navigations to another page land in `w._nav.pageLoads`.
 `tests/fake-dom.js` is a minimal DOM (createElement, a children tree, listeners,
 `click()`, no layout) for the action-code panel; its `makePageDocument(html)` creates one
-flat element per id/class of a real page. `tests/wallet-page.js` boots `wallet.html`'s
+flat element per id/class of a real page (an `<input>` keeps its `value="…"`). `tests/wallet-page.js` boots `wallet.html`'s
 scripts in page order on that DOM (`bootWalletPage`, `flushHashChanges`).
 `tests/actions-ctx.js` is a DOM-free ctx stub for `dbWalletActions`.
 Shared steps: `settle()` (promise chains, a dialog answer, an emulated script load),
@@ -92,7 +92,7 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
 | `theme.js` | Theme-Wahl; schreibt auch `#current-theme-name` bei jedem Wechsel |
 | `wallet-history-ui.js` | Verlaufs-UI: Diagramm/Raw im `<pre>`, „Historie" als Zeilen (`#history-list`, 200 je Schritt) mit Bearbeiten (Inline-Formular) / Löschen pro Eintrag |
 | `wallet-device-ui.js` | Geräte-UI |
-| `wallet-helpers.js` | Shared Helpers (base64url, gzip, IDs, Hashing, `formatDate`/`formatDateTime`, `normalizeUserId`, `drawQrToCanvas` + `loadQrLibrary` (injects `qrcodegen.js` on first use — no page loads it; the action-code panel draws its QRs only while `#action-codes-panel` is open), `downloadBlob` = the one Blob-download path, revokes late (`downloadJson` builds on it); `notify`/`confirmDialog`/`whenConfirmed`; shared UI steps `selectField`, `downloadCanvasPng`, `safeFilePart`, `onEnterOrSpace`; `RESERVED_HASH_PREFIXES`/`isReservedHashPrefix`); canonical event comparator (`cmpEventId`/`compareEventsByTime`) + `DEVICE_SYMBOLS` |
+| `wallet-helpers.js` | Shared Helpers (base64url, gzip, IDs, Hashing, `formatDate`/`formatDateTime`, `normalizeUserId`, `drawQrToCanvas` + `loadQrLibrary` (injects `qrcodegen.js` on first use — no page loads it; the action-code panel draws its QRs only while `#action-codes-panel` is open), `downloadBlob` = the one Blob-download path, revokes late (`downloadJson` builds on it); `notify`/`confirmDialog`/`cancelConfirm`/`whenConfirmed`; shared UI steps `selectField`, `downloadCanvasPng`, `safeFilePart`, `onEnterOrSpace`; `RESERVED_HASH_PREFIXES`/`isReservedHashPrefix`); canonical event comparator (`cmpEventId`/`compareEventsByTime`) + `DEVICE_SYMBOLS` |
 | `migration.js` | Migration v1→v2 (`dbWalletMigrateV1toV2`, `dbWalletNeedsMigration`): still in `loadWallet` und im Import-Merge, keine UI |
 | `hash-router.js` | `classifyHash` — der einzige Hash-Klassifizierer (`#<name>`, `ac:`/`acg:`/`import:`/`i2:`/`i2u:`) |
 | `self-check.js` | Browser-Smoke-Test (`dbWalletSelfCheck.run()`, 7 Checks), lazy-loaded; die Logik testen `tests/` |
@@ -114,6 +114,10 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
     counter above every seq of the chain, so an edit beats what it replaced on
     every device and concurrent edits converge. A delete of the root wins over a
     concurrent edit. The `supersedes` link round-trips via the `se` codec block.
+    The edit order reads the id alone, never `oid` (the codec drops it): seqs
+    from `EDIT_SEQ_LIMIT` (2^40) up — a migrated v1 id's hash53, a crafted
+    import — rank below every other edit and count neither for the device
+    counter (`maxSeqForDevice`) nor as this device's newest event (H2.1).
   - Order (`compareEventsByTime`, P5.4): the **minute** of `ts`, then the root id,
     then the id (`cmpEventId`: deviceKey, then numeric base36 seq — not lexical).
     Milliseconds never decide (an imported event's sub-minute time is made up), so
@@ -121,7 +125,9 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
 - **Undo is monotonic** — it removes the last *visible* entry (tombstoning its root);
   it does not revert a deletion (that would ping-pong with its own tombstones). It
   confirms when the previous action was a deletion (this device's newest event, the
-  highest own seq, is a delete tombstone). `applyTombstones` still treats a
+  highest own seq, is a row-delete tombstone: `deleteEntry` marks it `del: 1`, a
+  local field the codec and the import whitelist drop; an undo's tombstone has no
+  mark, H3.5). `applyTombstones` still treats a
   tombstone-of-a-tombstone as an un-delete for data/merge robustness.
 - **QR export is minute-resolution + a bearer credential** — `tsMs` is quantized to
   the minute on encode (balance-neutral: the order is by minute + ids anyway; events
@@ -131,9 +137,12 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   encryption — anyone who captures it can replay it.
 - **Codec extension blocks are order-sensitive** — they have no length prefix, so an
   old decoder stops at the first unknown block. New blocks (`se`, `gc`, `dc`, `ck`) are
-  written LAST and `ck` (integrity checksum) is absolutely last so it covers everything. `gc`
+  written LAST and `ck` (integrity checksum) is absolutely last so it covers everything;
+  the decoder refuses every payload without it as "truncated" (E9/H2.4: an `i2u:` link
+  cut at a block boundary imported silently; exports from before 2026-06-21 need a
+  fresh export or the JSON backup). `gc`
   carries `globalActionCodes` with an empty key field — global codes have no key
-  (`normalizeGlobalActionCodes`: scope "global", no key, amount 1..100); decode drops
+  (`normalizeGlobalActionCodes`: scope "global", no key, stored amount 1..100); decode drops
   the random key that pre-2026-11 exports wrote there, so old exports still import.
   `dc` carries `deletedActionCodes` (`id → ts`). A version bump of a block an old
   decoder knows makes it stop there too: tombstones (`xt` v2 since P5.5: minute
@@ -148,7 +157,10 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   `saveWallet` reconciles with the persisted state: colliding same-id events from a
   second tab are re-minted (no silent drop) — only on this device's own `deviceKey`;
   on a foreign id the persisted copy wins — and actionCodes/globalActionCodes/devices
-  are merged field-wise. Every event passes through `normalizeEvent` (loadWallet,
+  are merged field-wise, the newer copy winning (a code by `updatedAt`, a tie
+  stays local; a device by `lastSeenAt`), so a stale tab
+  can't revert a key rotation (H2.2). `wallet.html` also reloads on a `pageshow`
+  from the bfcache. Every event passes through `normalizeEvent` (loadWallet,
   both sides of the saveWallet compare, import with a field whitelist); the amount
   ceiling is `dbWalletHelpers.MAX_EVENT_AMOUNT` (1e9), enforced at every input. `undoLastEvent` returns the tombstone, `null` (nothing to
   undo), or `{status:"failed"}` (save failure). A v1 wallet (`v < 2` or any
@@ -158,12 +170,15 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   in storage or written by an old tab merges without duplicates (the migrated ids
   are deterministic, hash53 of the legacy id; `tests/m1-silent-migration.test.js`).
 - **Action codes never expire; the key is the only secret** — revocation = edit (key
-  rotation) or delete. An imported code can update label/amount/type but never the
-  local key (key rotation is local-only). A global `acg:` apply asks for confirmation.
+  rotation) or delete. A newer imported code (`updatedAt` strictly greater)
+  brings label/amount/type **and its key** (E8, H4.1: the revoke by edit reaches the
+  other devices); an older or equally old one changes nothing. A global `acg:` apply asks for confirmation.
   Deleting a code (local or global, also the old half of a local↔global conversion)
   goes through `dbWalletActionCodes.removeActionCode`, which records `id → ts` in
-  `wallet.deletedActionCodes` (newest 50, times capped at now). The list travels in
-  exports (codec block `dc`, JSON field) and an import unions it with the local one
+  `wallet.deletedActionCodes` (newest 1000 — only a guard against crafted imports —,
+  times capped at now; E11/H4.3). The list travels in exports — the codec block `dc`
+  carries only the newest 50 (`DELETED_EXPORT_LIMIT`), the JSON backup all of it —
+  and an import unions it with the local one
   before merging codes, so a code deleted on one device disappears on the others.
   `saveWallet`'s reconcile and the import merge filter those ids, so a stale tab or an
   old export can't resurrect a deleted code. Don't splice `actionCodes` by hand.
@@ -180,6 +195,11 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   still holds every event it was loaded with (two tabs opening a new wallet). A reset
   replaces the stored record (never removes it first); if that save fails, the tab
   and the store keep the old wallet and the user gets "Zurücksetzen fehlgeschlagen".
+  A wallet **deleted** in another tab (H3.7): `wallet.html` goes to the no-wallet
+  state with a notice and drops the name from the address bar, and `saveWallet`
+  refuses that name while its record stays gone (`storage.markRemovedElsewhere`,
+  `lastSaveError` "removed"). The start page's list follows `storage` events; a
+  card's "Öffnen" on a wallet deleted meanwhile opens nothing.
 - **Notices go to the status line, not `alert()`** — `dbWalletHelpers.notify(text,
   {kind:"error", sticky, action:{label, run}})` writes `#status-line` (on
   `wallet.html` and `index.html`; `#status-text` is the page's one `role="status"`,
@@ -191,9 +211,16 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   A booking's notice offers "Rückgängig" for exactly that booking (`undoBooking`,
   root id), not "the last one" — another tab may have booked in between. A save
   failure caused by a reset elsewhere goes through `storage.notifyWalletReplaced`,
-  never "Speicher voll". Booking limits (E5, `dbWalletActions.LIMITS`): at most 99
-  drinks per booking (confirm from 20), credit at most 999, edits the same — refused,
-  not clamped. The first "Teilen" on a device shows the bearer-link hint and shares
+  never "Speicher voll". Booking limits (E5, `dbWalletHelpers.BOOKING_LIMITS`, also
+  `dbWalletActions.LIMITS`): at most 99 drinks per booking (confirm from 20), credit
+  at most 999, edits the same — refused, not clamped. Action codes too (E10/H4.2,
+  `codeAmountError`/`codeAmountMax`): create and edit refuse more (a global credit
+  code keeps 100, a global drink code 99), the panel form asks from 20 drinks, and a
+  code stored or imported over the limit stays as it is but books nothing (`ac:`) or
+  is refused (`acg:` 100 drinks) until edited; `normalizeAmount` keeps its 1e9
+  ceiling. Every amount input takes whole positive numbers only
+  (`helpers.parseCount`; the booking field too since H5.1: "2.5", "1e2", "0", "" →
+  "Ungültige Menge."). The first "Teilen" on a device shows the bearer-link hint and shares
   only from its button (`localStorage` flag `db-wallet.share-hint-seen`).
 - **Questions go to the shared dialog, not `confirm()`/`prompt()`** —
   `dbWalletHelpers.confirmDialog(text, {okLabel, danger, extra})` shows
@@ -206,7 +233,10 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   answer a boolean or a Promise (`whenConfirmed`), so every action re-reads
   `ctx.getWallet()` after the answer — another tab may have changed it meanwhile:
   undo re-resolves its target and refuses if it moved, a row delete re-checks its
-  entry, reset checks the open user. Credit comes from the inline `#credit-form`
+  entry, reset and a confirmed drink booking check the open user. A wallet switch
+  in the tab (`switchToUser`) drops an open question (`cancelConfirm`), the edit
+  form (`historyUi.reset`), the pay options, the credit form and the typed
+  amount (H3.1) — ids repeat across wallets on one device. Credit comes from the inline `#credit-form`
   (`bookCredit(ctx, value)`, whole numbers only). History entries are edited and
   deleted from their row by **root id** (`editEntry(ctx, rootId, {date, amount})`,
   `deleteEntry(ctx, rootId)`) — no position numbers; the open edit form survives
@@ -240,15 +270,16 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   The device picker is one labelled button ("Gerät: wählen") that expands to visible
   text + six `aria-pressed` symbols, no `title` tooltips. The sync line
   (`#sync-status-line`) shows only with a sync partner (`pickActivePeer`, i.e. after
-  an import from another device); red adds a visible "Zum Export" button.
+  an import from another device; the own export opened here adds none, H5.3); red adds a visible "Zum Export" button.
 - **Start page (P4.5/P4.8)** — `index.html`: `<header id="index-header">`, then
   `<main>`: wallet list (`#existing-users-section`, hidden while empty; cards with
   "Öffnen" and a separate `.btn-danger` "Löschen"), "Wallet öffnen oder anlegen",
   "Link einfügen", import/raw (with "Alle löschen" in `.danger-zone`), theme.
-  An existing name **opens** that wallet (never `makeUniqueUserId` here);
+  An existing name **opens** that wallet (never `makeUniqueUserId` here; a reserved
+  name like "theme" maps to `user-theme` for good, `ensureNonReservedUserId`, H5.2);
   `normalizeUserId` spells out ä/ö/ü/ß and strips other accents, everywhere
   (imports too). "Link einfügen" (`hashFromPastedLink` in `index-ui.js`) takes only
-  the part after `#`/`%23` and hands import/`ac:`/`acg:` hashes to `wallet.html`;
+  the part after `#`/`%23` (after `%23` percent-decoded, H5.6) and hands import/`ac:`/`acg:` hashes to `wallet.html`;
   a bare name opens only an existing wallet (the data is not in it). Backups
   use `storage.walletBackupData` + `walletBackupFileName` + `helpers.downloadJson`
   — the same JSON as `wallet.html`'s export.

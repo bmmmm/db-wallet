@@ -223,3 +223,49 @@ auf einem echten Handy ist weiter offen (O1 in `open-points.md`).
 - **Startseite** (`index.html`) im Mischstand und der Inhalt des alten
   `#import:`-Links.
 - **Echtes Gerät:** native `alert`/`confirm`, Teilen-Blatt, installierte PWA.
+
+## Mischbetrieb im Bughunt-Release (2026-12, `bughunt-plan.md`)
+
+- **H2.1 Edit-Reihenfolge.** Der neue Stand ordnet Edits nur nach der ID: Eine
+  Sequenz ab 2^40 (migrierte v1-Edits, deren Sequenz ein hash53 ist) zählt nicht
+  mehr, auch ohne `oid`. Ein alter Stand ordnet einen migrierten Edit, der per
+  QR/Link ankam (ohne `oid`), weiter über alle neuen Edits. Bis zum Update
+  können ein altes und ein neues Gerät diesen Eintrag also verschieden zeigen.
+  Auf einem schon betroffenen Gerät ändert sich der Saldo nach dem Update
+  einmal, auf den Wert, den das Gerät mit dem v1-Original zeigt. Ein v1-Edit,
+  dessen hash53 unter 2^40 liegt (eins zu 8192), ordnet jetzt auf jedem Gerät
+  nach seiner Sequenz statt unter allen neuen Edits; auf dem Gerät mit dem
+  v1-Original kann sich der Saldo dann ebenfalls einmal ändern.
+- **H3.5 Undo-Rückfrage.** Die Rückfrage „Die letzte Aktion war eine Löschung“
+  kommt nur noch nach einem Tombstone mit dem lokalen Merkzeichen `del: 1`.
+  Löschungen aus der Zeit vor dem Update tragen es nicht: Direkt nach dem Update
+  fragt das erste „Rückgängig“ nach so einer Löschung nicht nach. Ein alter Tab
+  schreibt das Merkzeichen nicht und fragt weiter nach jedem Tombstone. Codec und
+  Import bleiben unverändert (das Feld wird weder geschrieben noch übernommen).
+- **H2.4 Prüfsumme Pflicht (E9).** Der neue Stand lehnt jeden Link/QR ohne `ck`-Trailer
+  als „unvollständig“ ab. Jeder Encoder seit `4c46261` (2026-06-21) schreibt ihn, also
+  auch alle hier geprüften Stände; betroffen sind nur ältere Exporte. Für sie bleibt
+  das JSON-Backup.
+- **H4.1 Schlüssel im Import (E8).** Der neue Stand übernimmt beim Import den Key
+  eines neueren Codes. Ein alter Stand übernimmt ihn weiter nicht: Bis zum Update
+  gilt auf einem alten Zweitgerät der widerrufene QR noch, wie bisher. Das Format
+  ändert sich nicht (der Key reist schon im `ac`-Block und im JSON).
+- **Platzhalter und Versionslabel (TODO.md „With the next release“).** `wallet.html`
+  trägt `#raw-scope-placeholder` mit `#raw-scope-current`/`#raw-scope-all` nicht mehr.
+  Nur `wallet-ui.js` vom 2026-11-17 und älter braucht sie (S6-boot): Ein Gerät, das von
+  dort direkt auf diesen Stand springt, startet beim ersten Mal ohne Wallet-Oberfläche,
+  bis es „Aktualisieren“ tippt. Vom Stand 2026-11-25 (`5e81555`) aus bootet alles (S6).
+  `preview.html` zeigt kein „v2“ mehr; ein altes `import-preview.js` prüft das Element
+  auf `null` und läuft weiter.
+- **H4.2 Code-Limits (E10).** Der neue Stand lehnt beim Anlegen und Bearbeiten Codes
+  über 99 Getränke / 999 Guthaben (global 99 / 100) ab, und ein gespeicherter Code
+  darüber bucht nichts mehr. Gespeichertes ändert sich nicht: Ein alter Stand liest
+  dieselben Codes, und ein Code mit 500 bucht dort weiter 500, bis das Gerät
+  aktualisiert. Das Format bleibt gleich.
+- **H4.3 Löschliste (E11).** Der neue Stand merkt sich lokal bis zu 1000 gelöschte
+  Codes, der `dc`-Block trägt weiter die 50 neuesten (Format und Bytes gleich; geprüft
+  mit 0, 1 und 50 Löschungen gegen den Stand davor). Ein alter Tab oder ein noch
+  gecachtes altes Skript kürzt die gespeicherte Liste beim ersten Speichern wieder
+  auf 50; ein neuer Tab, der die volle Liste im Speicher hält, stellt sie beim
+  nächsten Speichern wieder her. Ohne ihn gilt bis zum Update das alte Verhalten
+  (die älteren Einträge fallen heraus).

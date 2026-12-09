@@ -82,10 +82,37 @@
   // The booking an `acg:` payload asks for: the one reading of it (the confirm
   // in wallet-ui.js, the wallet picker in wallet-hash-actions.js). null for an
   // invalid payload.
+  // A payload over the code limit (100 drinks, E10/H4.2) decodes — the
+  // card of a stored code keeps its QR — but books nothing.
   function globalPayloadAction(payload) {
     const p = normalizeGlobalPayload(payload);
     if (!p) return null;
+    if (p.n > codeAmountMax("global", p.t)) return null;
     return { type: p.t, amount: p.n, label: p.l || "" };
+  }
+
+  // E10/H4.2: a code never books more than a booking by hand allows (99
+  // drinks, 999 credit; a global credit code keeps its 100). Checked when a
+  // code is created, edited or redeemed — what is stored or imported stays as
+  // it is (normalizeAmount keeps its 1e9 ceiling).
+  const BOOKING_LIMITS = helpers.BOOKING_LIMITS;
+  function codeAmountMax(scope, type) {
+    if (normalizeType(type) === "d") return BOOKING_LIMITS.drinkMax;
+    return normalizeScope(scope) === "global"
+      ? GLOBAL_ACTION_MAX_AMOUNT
+      : BOOKING_LIMITS.creditMax;
+  }
+
+  // "" when `value` (a whole positive number, as typed) is an amount a code of
+  // this scope and type may book, else the message for the user.
+  function codeAmountError(scope, type, value) {
+    const n = helpers.parseCount(value);
+    if (!(n > 0)) return "Ungültige Menge.";
+    const max = codeAmountMax(scope, type);
+    if (n <= max) return "";
+    return normalizeType(type) === "d"
+      ? `Ein Action Code bucht höchstens ${max} Getränke auf einmal.`
+      : `Ein ${normalizeScope(scope) === "global" ? "globaler " : ""}Action Code schreibt höchstens ${max} Getränke Guthaben gut.`;
   }
 
   function defaultLabelForType(type, amount) {
@@ -282,18 +309,26 @@
 
   // --- Deletion model ---------------------------------------------------
   // wallet.deletedActionCodes = { [codeId]: deletedAtMs }, the newest
-  // DELETED_LIMIT entries. Every save reconciles with the persisted copy and
+  // DELETED_LIMIT entries (E11/H4.3: locally and in the JSON backup; the QR
+  // codec's "dc" block carries only the newest DELETED_EXPORT_LIMIT — a
+  // device that misses more between two QR syncs keeps the older codes until
+  // a JSON backup brings them). Every save reconciles with the persisted copy and
   // every import merges remote codes; both would otherwise resurrect a deleted
   // code (and its still-printed QR keeps booking). Deleting, converting
   // local <-> global, all record the old id here; reconcile and import skip
   // listed ids. The list travels in exports (codec block "dc", JSON field) and
   // an import unions it with the local one (E4), so a code deleted on one
   // device is removed on the others too.
-  const DELETED_LIMIT = 50;
+  // 1000 is only a guard against a crafted import; the list counts against
+  // nothing else. Cutting it at 50 let an old copy bring a code back after 50
+  // more deletions (H4.3).
+  const DELETED_LIMIT = 1000;
+  const DELETED_EXPORT_LIMIT = 50;
 
   // Times are capped at `now`: a crafted far-future entry would otherwise
-  // stay in the newest-50 window forever.
-  function normalizeDeletedActionCodes(input, now = Date.now()) {
+  // stay in the newest window forever. `limit`: the codec passes
+  // DELETED_EXPORT_LIMIT.
+  function normalizeDeletedActionCodes(input, now = Date.now(), limit = DELETED_LIMIT) {
     const entries = [];
     if (input && typeof input === "object" && !Array.isArray(input)) {
       for (const id of Object.keys(input)) {
@@ -309,7 +344,7 @@
     entries.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
     // null-prototype: ids are bracket-assigned keys and may come from storage.
     const out = Object.create(null);
-    for (const [id, at] of entries.slice(0, DELETED_LIMIT)) out[id] = at;
+    for (const [id, at] of entries.slice(0, limit)) out[id] = at;
     return out;
   }
 
@@ -393,14 +428,16 @@
       const remoteUpdated = c.updatedAt || 0;
       // Strict > so an equal-timestamp remote can't clobber a freshly rotated
       // local code (same updatedAt ms) and invalidate its already-printed QR.
+      // The newer copy brings its key too (E8, H4.1): an edit rotates the key
+      // to revoke a printed QR, and without the key the revoked QR kept
+      // booking on every other device while the new one was refused there.
+      // An import already carries the events, new codes with their keys and
+      // the deletions; it is as trusted as all of that.
       if (remoteUpdated > localUpdated) {
         existing.label = c.label;
         existing.amount = c.amount;
         existing.type = c.type;
-        // Deliberately do NOT copy c.key: the key is a device-local booking
-        // secret, and an unauthenticated import must not be able to rotate it
-        // (which would hijack the code / invalidate already-printed QRs). Key
-        // rotation stays local-only.
+        if (typeof c.key === "string" && c.key) existing.key = c.key;
         existing.createdAt = c.createdAt;
         existing.updatedAt = c.updatedAt;
       }
@@ -498,8 +535,9 @@
 
   // --- Code changes as pure functions -----------------------------------
   // (wallet, change) -> { wallet: next, code, trimmedCount } (delete:
-  // { wallet: next, removed, trimmedCount }), or null when there is nothing to
-  // change. `next` is a shallow copy of the wallet with fresh code lists; the
+  // { wallet: next, removed, trimmedCount }), null when there is nothing to
+  // change, or { error } (create/edit) for an amount the code may not book
+  // (codeAmountError, E10/H4.2): nothing is clamped. `next` is a shallow copy of the wallet with fresh code lists; the
   // input wallet and its codes stay untouched. The panel (action-codes-ui.js)
   // saves `next` once, so a conversion (delete + create) is a single save and
   // a refused save leaves the shown wallet as it was.
@@ -541,6 +579,9 @@
 
   function createActionCode(wallet, change, now = Date.now()) {
     if (!wallet || typeof wallet !== "object") return null;
+    const c = change || {};
+    const error = codeAmountError(c.scope, c.type, c.amount);
+    if (error) return { error };
     const next = copyCodeLists(wallet);
     const code = addCodeOfScope(next, change && change.scope, change, now);
     const trimmedCount = settleCodeLists(next);
@@ -563,6 +604,8 @@
     if (!current) return null;
     const fromScope = global ? "global" : "local";
     const toScope = change && change.scope ? normalizeScope(change.scope) : fromScope;
+    const error = codeAmountError(toScope, change && change.type, change && change.amount);
+    if (error) return { error };
     let code = current;
     if (toScope !== fromScope) {
       removeActionCode(next, codeId, now);
@@ -611,10 +654,13 @@
     mergeGlobalActionCodes,
     normalizeGlobalActionCodes,
     globalPayloadAction,
+    codeAmountMax,
+    codeAmountError,
     removeActionCode,
     applyDeletedActionCodes,
     mergeDeletedActionCodes,
     normalizeDeletedActionCodes,
+    DELETED_EXPORT_LIMIT,
     normalizeActionCodes,
     buildActionCode,
     buildGlobalCode,

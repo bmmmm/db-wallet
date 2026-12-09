@@ -52,3 +52,26 @@ test("an import records only what the sync line reads", () => {
   assert.deepEqual(Object.keys(peer).sort(), ["commonEventCount", "label", "updatedAt"]);
   assert.equal(peer.commonEventCount, 1);
 });
+
+// H5.3: opening the own export on the same device adds no sync partner (the
+// sync line would show and turn red after 10 days); an old state that stored
+// one is ignored by pickActivePeer.
+test("the own export is no sync partner", () => {
+  const a = makeEnv({ deviceKey: "devA" });
+  const S = a.dbWalletStorage;
+  const I = a.dbWalletImportV2;
+  const wl = S.loadWallet("anna");
+  assert.equal(S.appendEvents(wl, [S.newEvent(wl, "d", 1)]), true);
+  const remote = I.decodeImportV2Bytes(I.encodeImportV2Bytes(S.loadWallet("anna"), ""));
+  assert.equal(remote.deviceId, "devA");
+  const built = I.buildImportedWallet(remote);
+  assert.equal(S.saveWallet(built.wallet), true);
+  const after = S.loadWallet("anna");
+  assert.equal(Object.keys(after.syncPeers || {}).length, 0);
+  assert.equal(a.dbWalletSync.pickActivePeer(after), null);
+
+  after.syncPeers = { devA: { label: "Remote", updatedAt: Date.now(), commonEventCount: 1 } };
+  assert.equal(a.dbWalletSync.pickActivePeer(after), null, "an old self entry is ignored");
+  after.syncPeers.devB = { label: "Remote", updatedAt: Date.now() - 1000, commonEventCount: 1 };
+  assert.equal(a.dbWalletSync.pickActivePeer(after).peerKey, "devB");
+});

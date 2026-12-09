@@ -199,20 +199,26 @@ test("decode: codec 3 without ck is truncated; a broken extension block throws",
   const I = w.dbWalletImportV2;
   const { bytes } = tombstoneExport();
   assert.equal(codeOf(() => I.decodeImportV2Bytes(bytes.slice(0, bytes.length - 7))), "truncated");
-  // Codec 2 (no tombstones), ck stripped like an export from before 4c46261,
-  // then a "dv" block cut after its count: the block throws, no partial import.
+  // Codec 2 (no tombstones) without ck, like an export from before 4c46261
+  // or a link cut at a block boundary: refused too since H2.4 (E9).
   const plain2 = exportBytes(w);
   assert.equal(plain2[3], 2);
   const noCk = Array.from(plain2.slice(0, plain2.length - 7));
-  assert.equal(codeOf(() => I.decodeImportV2Bytes(new Uint8Array([...noCk, 100, 118, 1, 3]))), "truncated");
+  assert.equal(codeOf(() => I.decodeImportV2Bytes(new Uint8Array(noCk))), "truncated");
+  // With a valid ck: a "dv" block cut after its count throws, no partial import.
+  const sealed = (arr) => {
+    const sum = Number(w.dbWalletHelpers.fnv1a64(new Uint8Array(arr)) & 0xffffffffn);
+    return new Uint8Array([...arr, 99, 107, 1, (sum >>> 24) & 255, (sum >>> 16) & 255, (sum >>> 8) & 255, sum & 255]);
+  };
+  assert.equal(codeOf(() => I.decodeImportV2Bytes(sealed([...noCk, 100, 118, 1, 3]))), "truncated");
   // Garbage UTF-8 in a block is corrupt data.
   assert.equal(
-    codeOf(() => I.decodeImportV2Bytes(new Uint8Array([...noCk, 115, 112, 1, 2, 0xff, 0xfe]))),
+    codeOf(() => I.decodeImportV2Bytes(sealed([...noCk, 115, 112, 1, 2, 0xff, 0xfe]))),
     "corrupt",
   );
   // An unknown block or an unknown version of a known one: a silent stop.
   for (const tail of [[122, 122, 1, 5], [100, 118, 9, 1]]) {
-    const decoded = I.decodeImportV2Bytes(new Uint8Array([...noCk, ...tail]));
+    const decoded = I.decodeImportV2Bytes(sealed([...noCk, ...tail]));
     assert.equal(decoded.userId, "rita");
     assert.equal(decoded._extWarning, undefined);
   }
@@ -254,4 +260,35 @@ test("an i2: link in a browser without DecompressionStream points to the JSON ba
   assert.doesNotMatch(w._alerts[0], /Export-Link|klassisch/);
   assert.match(w._alerts[0], /„Als JSON herunterladen“/);
   assert.match(w._alerts[0], /„JSON importieren“/);
+});
+
+// H2.4 (E9): every payload needs its "ck" trailer. A codec 2 export (no
+// tombstones) cut at a block boundary imported without a word: without "se"
+// an edit counted as a second booking, for good.
+test("a cut-off codec 2 i2u: link (before se) is refused, nothing is saved", async () => {
+  const a = makeEnv({ deviceKey: "devA" });
+  const S = a.dbWalletStorage;
+  const wl = S.loadWallet("tom");
+  const e1 = S.newEvent(wl, "d", 2);
+  S.appendEvents(wl, [e1, S.newEvent(wl, "d", 1)]);
+  S.appendEvents(wl, [S.newEvent(wl, "d", 4, { supersedes: e1.id })]);
+  const bytes = a.dbWalletImportV2.encodeImportV2Bytes(S.loadWallet("tom"), "");
+  assert.equal(bytes[3], 2, "codec 2");
+  let se = -1;
+  for (let i = bytes.length - 8; i > 4; i--) {
+    if (bytes[i] === 115 && bytes[i + 1] === 101 && bytes[i + 2] === 1) {
+      se = i;
+      break;
+    }
+  }
+  assert.ok(se > 0, "se block");
+  assert.equal(codeOf(() => a.dbWalletImportV2.decodeImportV2Bytes(bytes.slice(0, se))), "truncated");
+  const { w, res } = await importCut(bytes.slice(0, se));
+  assert.equal(res.userId, null);
+  assert.equal(w.localStorage.getItem("db-wallet:tom"), null, "nothing saved");
+  assert.match(w._alerts.join("\n"), /unvollständig/);
+  // The whole link still imports.
+  const full = await importCut(bytes);
+  assert.equal(full.res.userId, "tom");
+  assert.equal(full.w.dbWalletSummary.computeSummary(full.w.dbWalletStorage.loadWallet("tom")).unpaid, 5);
 });

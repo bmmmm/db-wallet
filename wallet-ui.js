@@ -364,9 +364,12 @@
           getWallet: () => wallet,
           // The panel hands over a changed copy (action-codes.js pure
           // functions); adopt it only when it was saved, so a refused save
-          // leaves the shown wallet matching the stored one.
+          // leaves the shown wallet matching the stored one. The result goes
+          // back to the panel (H3.4): saveWallet has said what failed.
           persistWallet: (next) => {
-            if (saveWallet(next)) wallet = next;
+            if (!saveWallet(next)) return false;
+            wallet = next;
+            return true;
           },
           getBaseUrl,
         });
@@ -375,9 +378,16 @@
       // ignore
     }
 
+    // A save that is no booking (device pick, "passt", export): the raw
+    // view shows the saved wallet, so it follows (H5.4).
+    const saveAndShowRaw = (w) => {
+      const ok = saveWallet(w);
+      if (historyUi && typeof historyUi.refreshRaw === "function") historyUi.refreshRaw();
+      return ok;
+    };
+
     const invalidateCaches = () => {
       summaryCache = null;
-      if (historyUi) historyUi.invalidateCache();
     };
 
     const getSummary = () => {
@@ -408,7 +418,7 @@
             typeof setLocalDeviceSymbol === "function"
               ? setLocalDeviceSymbol(wallet, sym)
               : false;
-          if (ok) saveWallet(wallet);
+          if (ok) saveAndShowRaw(wallet);
           return ok;
         },
         onChange: () => {
@@ -452,7 +462,7 @@
     if (syncUi && typeof syncUi.init === "function") {
       syncUi.init({
         getWallet: () => wallet,
-        saveWallet: (w) => saveWallet(w),
+        saveWallet: (w) => saveAndShowRaw(w),
         getLocalSymbol: () =>
           (typeof getLocalDeviceSymbol === "function"
             ? getLocalDeviceSymbol(wallet)
@@ -534,7 +544,7 @@
       } catch (e) {
         // ignore
       }
-      if (codesChanged || deviceChanged) saveWallet(wallet);
+      if (codesChanged || deviceChanged) saveAndShowRaw(wallet);
       if (codesChanged && actionCodesUi) actionCodesUi.refresh();
     }
 
@@ -557,6 +567,14 @@
         }
       }
 
+      // What was open for the old wallet goes (H3.1): a question, the edit
+      // form, the pay options, the credit form and the typed amount. Not in
+      // handleWalletReloaded — the storage event of the same wallet keeps them.
+      if (typeof helpers.cancelConfirm === "function") helpers.cancelConfirm();
+      if (historyUi && typeof historyUi.reset === "function") historyUi.reset();
+      resetPayUi();
+      resetAmount();
+
       userId = target;
       setLastUserId(userId);
       wallet = loadWallet(userId);
@@ -576,6 +594,11 @@
     // the save error), reported, and the hash back to the wallet.
     function handleGlobalActionHash(hash) {
       if (isDuplicateGlobalActionHash(hash)) {
+        // A second tap within the window: booked once, and the code leaves
+        // the address bar here too (H3.3) — left there, the same link would
+        // fire no hashchange any more and a reload would ask again.
+        helpers.notify("Dieser Code wurde gerade schon angewendet.");
+        replaceHashSilently(userId);
         return { handled: true, applied: false, reason: "duplicate" };
       }
       const actionApi = window.dbWalletActionCodes || null;
@@ -592,8 +615,18 @@
         return { handled: true, applied: false, reason: "invalid" };
       }
 
-      const { type, amount, label: payloadLabel } =
-        actionApi.globalPayloadAction(payload);
+      const action = actionApi.globalPayloadAction(payload);
+      if (!action) {
+        // Decodes, but over the code limit (E10/H4.2: 100 drinks).
+        const why =
+          typeof actionApi.codeAmountError === "function"
+            ? actionApi.codeAmountError("global", payload.t, payload.n)
+            : "";
+        helpers.notify(why ? `${why} Nichts gebucht.` : INVALID_GLOBAL_CODE, { kind: "error" });
+        replaceHashSilently(userId);
+        return { handled: true, applied: false, reason: "invalid" };
+      }
+      const { type, amount, label: payloadLabel } = action;
 
       // Confirm before applying: a global ('acg:') QR books onto the wallet with
       // no key/auth check, so make the inflation explicit instead of silently
@@ -629,6 +662,7 @@
             { kind: "error" },
           );
         }
+        replaceHashSilently(userId);
         return { handled: true, applied: false, reason: "save-failed" };
       }
       invalidateCaches();
@@ -645,8 +679,20 @@
     }
 
     let handlingHash = false;
+    // The newest hash that arrived while one was still being handled (an
+    // import decompresses asynchronously): it runs right after, instead of
+    // being dropped (H6.2). Kept as text — the running import rewrites the
+    // address bar silently, so the fragment can't be read back later.
+    let pendingHash = null;
+    // Set once the wallet was deleted in another tab (enterRemovedState, H3.7).
+    let walletRemoved = false;
     async function handleHashChange() {
-      if (handlingHash) return;
+      // Deleted elsewhere: the no-wallet listener reloads into a fresh boot.
+      if (walletRemoved) return;
+      if (handlingHash) {
+        pendingHash = window.location.hash.slice(1);
+        return;
+      }
       handlingHash = true;
       try {
         const hash = window.location.hash.slice(1);
@@ -664,7 +710,11 @@
             returnToUserId:
               wallet && typeof wallet.userId === "string" ? wallet.userId : "",
           });
-          if (res && res.redirectedToPreview) return;
+          if (res && res.redirectedToPreview) {
+            // The page leaves for the preview; nothing more runs here.
+            pendingHash = null;
+            return;
+          }
           const next = res && typeof res.userId === "string" ? res.userId : "";
           if (next) {
             await switchToUser(next);
@@ -682,6 +732,13 @@
         }
       } finally {
         handlingHash = false;
+        // In finally: the routes above leave the try with `return`.
+        if (pendingHash !== null && !walletRemoved) {
+          const next = pendingHash;
+          pendingHash = null;
+          replaceHashSilently(next);
+          await handleHashChange();
+        }
       }
     }
     // Returns the handler's promise: the browser ignores it, the Node test
@@ -702,10 +759,10 @@
       applyGlobalActionHash: (hash) => handleGlobalActionHash(hash),
     };
 
+    // The field as typed: bookDrink checks it like the edit and credit
+    // forms do (whole positive numbers only, H5.1).
     function getAmount() {
-      const n = parseInt(elAmount.value, 10);
-      if (isNaN(n) || n <= 0) return 1;
-      return Math.min(n, helpers.MAX_EVENT_AMOUNT);
+      return elAmount.value;
     }
 
     // Moves the keyboard focus without letting a missing element throw.
@@ -806,13 +863,41 @@
     // change, reload from storage and re-render. saveWallet already union-merges
     // on write, so this is purely for UI freshness (the storage event never
     // fires in the tab that wrote it, so there is no feedback loop).
-    window.addEventListener("storage", (e) => {
-      if (!e || e.key !== helpers.STORAGE_PREFIX + userId) return;
+    //
+    // A delete there (the start page's "Löschen") leaves this page in the
+    // no-wallet state (H3.7): the old view showed 0/0/0 and the next booking
+    // re-created the wallet empty. The name leaves the address bar so a
+    // reload doesn't create it either, and saveWallet refuses it from now on.
+    function enterRemovedState() {
+      if (walletRemoved) return;
+      walletRemoved = true;
+      storage.markRemovedElsewhere(userId);
+      helpers.cancelConfirm();
+      if (historyUi && typeof historyUi.reset === "function") historyUi.reset();
+      clearExport();
+      helpers.replaceHashSilently("");
+      enterNoWalletState(`Das Wallet „${userId}“ wurde in einem anderen Tab gelöscht.`);
+    }
+    function reloadFromStorage() {
+      if (walletRemoved) return;
+      if (!storage.userIdExists(userId)) {
+        enterRemovedState();
+        return;
+      }
       const reloaded = loadWallet(userId);
       if (reloaded) {
         wallet = reloaded;
         handleWalletReloaded();
       }
+    }
+    window.addEventListener("storage", (e) => {
+      if (!e || e.key !== helpers.STORAGE_PREFIX + userId) return;
+      reloadFromStorage();
+    });
+    // A page restored from the back/forward cache missed every storage event
+    // while it was frozen (H2.2): read the wallet again.
+    window.addEventListener("pageshow", (e) => {
+      if (e && e.persisted) reloadFromStorage();
     });
 
     const actionsApi = window.dbWalletActions || null;
@@ -824,6 +909,7 @@
           },
           getUserId: () => userId,
           getAmount,
+          focusAmount: () => focusEl(elAmount),
           getSummary,
           resetAmount,
           resetPayUi,

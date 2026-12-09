@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { bootWalletPage } = require("./wallet-page");
-const { REPO, waitFor } = require("./harness");
+const { REPO, settle, waitFor } = require("./harness");
 
 const read = (f) => fs.readFileSync(path.join(REPO, f), "utf8");
 
@@ -23,11 +23,9 @@ test("no classic export link and no all-wallets raw toggle on wallet.html", () =
   const html = read("wallet.html");
   assert.doesNotMatch(html, /id="btn-export-link"/);
   assert.doesNotMatch(html, /raw-toggle/);
-  // Only the hidden placeholders the previous release's cached wallet-ui.js
-  // needs to boot (docs/upgrade-compat.md S6-boot): empty, out of the tab order.
-  assert.deepEqual(html.match(/id="raw-scope-[a-z]+"/g), ['id="raw-scope-placeholder"', 'id="raw-scope-current"', 'id="raw-scope-all"']);
-  assert.match(html, /<div id="raw-scope-placeholder" hidden>\s*<button id="raw-scope-current" type="button" tabindex="-1"><\/button>\s*<button id="raw-scope-all" type="button" tabindex="-1"><\/button>\s*<\/div>/);
-  for (const f of ["wallet-ui.js", "wallet-history-ui.js", "style.css"]) {
+  // The placeholders for the 2026-11-17 wallet-ui.js went with the release
+  // after 2026-11-25 (TODO.md).
+  for (const f of ["wallet.html", "wallet-ui.js", "wallet-history-ui.js", "style.css"]) {
     assert.doesNotMatch(read(f), /raw-scope/, f);
   }
   assert.doesNotMatch(read("wallet-export-ui.js"), /#import:|btnExportLink\b/);
@@ -93,4 +91,26 @@ test("both exports run the same preparation: device stamped, saved once", async 
   assert.equal(lastSeen(), before + 120000);
   assert.equal(saves, 2);
   D.now = realNow;
+});
+
+// H5.4: the Raw-Log follows every save, not only bookings: a device pick, the
+// sync line's "passt" and an export saved the wallet while the raw view kept
+// the old text.
+test("Raw-Log shows the stored wallet after a device pick and an export", async () => {
+  const { find, findAll } = require("./fake-dom");
+  const w = await bootWalletPage({ hash: "max", seed: seedTwo });
+  const doc = w.document;
+  const raw = () => JSON.parse(doc.getElementById("history").textContent);
+  const stored = () => JSON.parse(JSON.stringify(w.dbWalletStorage.loadWallet("max")));
+  doc.getElementById("mode-raw").click();
+  const sel = doc.getElementById("device-symbol-selector");
+  find(sel, (el) => el.tagName === "BUTTON" && el.classList.contains("device-toggle")).click();
+  findAll(sel, (el) => el.tagName === "BUTTON" && el.classList.contains("device-symbol"))[2].click();
+  await settle();
+  assert.deepEqual(raw().devices, stored().devices, "after the device pick");
+
+  doc.getElementById("btn-export").click();
+  doc.getElementById("btn-export-link-qr").click();
+  await waitFor(() => doc.getElementById("qr-url").value, "qr url");
+  assert.deepEqual(raw().devices, stored().devices, "after the export");
 });

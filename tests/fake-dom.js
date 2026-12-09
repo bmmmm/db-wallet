@@ -197,6 +197,9 @@ function makePageDocument(html) {
     const el = new FakeElement(tag);
     if (id) el.id = id[1];
     if (cls) el.className = cls[1];
+    // An input starts with its value="…" like in a browser (the amount field's 1).
+    const val = tag === "input" && /\bvalue="([^"]*)"/.exec(attrs);
+    if (val) el.value = val[1];
     doc.body.appendChild(el);
   }
   doc.getElementById = (id) => find(doc.body, (el) => el.id === id);

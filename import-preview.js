@@ -204,7 +204,6 @@
       payload && typeof payload.theme === "string" ? payload.theme : "";
 
     const elUid = document.getElementById("uid");
-    const elWalletVersion = document.getElementById("wallet-version");
     const elTotal = document.getElementById("total");
     const elUnpaid = document.getElementById("unpaid");
     const elCredit = document.getElementById("credit");
@@ -222,7 +221,6 @@
 
     if (!payload || !wallet || typeof wallet !== "object") {
       if (elUid) elUid.textContent = "–";
-      if (elWalletVersion) elWalletVersion.textContent = "v–";
       if (elTotal) elTotal.textContent = "0";
       if (elUnpaid) elUnpaid.textContent = "0";
       if (elCredit) elCredit.textContent = "0";
@@ -242,7 +240,6 @@
     const summary = summaryApi.computeSummarySafe(wallet);
 
     if (elUid) elUid.textContent = summary.userId || "unbekannt";
-    if (elWalletVersion) elWalletVersion.textContent = `v${summary.v || 1}`;
     if (elTotal) elTotal.textContent = String(summary.total);
     if (elUnpaid) elUnpaid.textContent = String(summary.unpaid);
     if (elCredit) elCredit.textContent = String(summary.credit);

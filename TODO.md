@@ -11,19 +11,11 @@ an export that contains deletions. What users see during the update is in README
 § Update; `node scripts/upgrade-check.js <published commit>` measures it before
 a push to `main` (docs/upgrade-compat.md).
 
-## With the next release
+## Bughunt 2026-12-09
 
-Not urgent, and not worth a release of its own: each one shows every device the
-update notice and a mixed first start. Do these when the next real change ships,
-and run `node scripts/upgrade-check.js 5e81555` before the push.
-
-- Remove the hidden `#raw-scope-placeholder` (with `#raw-scope-current` /
-  `#raw-scope-all`) from `wallet.html` and its expectation in
-  `tests/wallet-ui-cleanup.test.js`. Only the `wallet-ui.js` of 2026-11-17 and
-  older needs those ids (docs/upgrade-compat.md S6-boot); a device that jumps from
-  that release straight to the next one then boots its first start without the
-  wallet UI until it taps "Aktualisieren".
-- Drop the version label of the import preview: `#wallet-version` ("v2") in
-  `preview.html`, its two lines in `import-preview.js` (both null-checked, so an
-  old cached script copes) and `v` in the summary if nothing else reads it.
-  `wallet.html` lost the same label with the silent v1 migration.
+[`docs/bughunt-plan.md`](docs/bughunt-plan.md): all 25 packages (H1.1 to H6.2, with
+E8 to E11 decided) are done on branch `t3/implement-wallet-bughunt`, commits in
+§ Fortschritt. Waiting for the go to integrate into `main` (a release: Pages deploys
+after the push). Before it: `node scripts/upgrade-check.js 5e81555`, the full suite,
+and `await dbWalletSelfCheck.run()` in a real browser. The repro scripts are in
+`docs/bughunt-repro/`.

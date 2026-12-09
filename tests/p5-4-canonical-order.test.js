@@ -149,7 +149,10 @@ test("an edit does not lift the counter above a crafted or migrated seq", () => 
   const root = book(w, "anna", "d", 1, Date.now() - 3 * 86400000);
   const wallet = S.loadWallet("anna");
   const crafted = { id: "devX." + (2 ** 45).toString(36), t: "d", n: 9, ts: root.ts, supersedes: root.id };
-  const migrated = { id: "legacy." + (2 ** 30).toString(36), oid: "legacy-1-x", t: "d", n: 8, ts: root.ts, supersedes: root.id };
+  // A migrated id's seq is a hash53 of the legacy id, almost always from 2^40
+  // up. The order is decided by the id alone (H2.1): a migrated seq below 2^40
+  // would rank and lift like any other, on every device alike.
+  const migrated = { id: "legacy." + (2 ** 52 + 12345).toString(36), oid: "legacy-1-x", t: "d", n: 8, ts: root.ts, supersedes: root.id };
   assert.equal(S.appendEvents(wallet, [crafted, migrated]), true);
   const ev = S.newEvent(S.loadWallet("anna"), "d", 2, { supersedes: root.id });
   assert.equal(ev.supersedes, root.id);

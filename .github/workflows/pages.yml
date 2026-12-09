@@ -25,7 +25,11 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # `branches: [main]` above matches the head branch of the guard run, so a
+    # pull request from a fork whose branch is named main passes it too — and
+    # the checkout below would publish the fork's commit on the app's origin.
+    # Only a green push run of this repository deploys.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

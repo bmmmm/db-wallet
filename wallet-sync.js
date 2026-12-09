@@ -15,9 +15,15 @@
     let bestKey = null;
     let bestPeer = null;
     let bestUpdatedAt = -1;
+    // An older import stored this device itself as a partner (its own
+    // export opened here, H5.3): that entry never counts.
+    const storageApi = window.dbWalletStorage;
+    const ownKey =
+      storageApi && typeof storageApi.getDeviceKey === "function" ? storageApi.getDeviceKey() : "";
 
     for (const [key, peer] of Object.entries(peers)) {
       if (!peer || typeof peer !== "object") continue;
+      if (ownKey && key === ownKey) continue;
       const updatedAt =
         typeof peer.updatedAt === "number" && Number.isFinite(peer.updatedAt)
           ? Math.floor(peer.updatedAt)

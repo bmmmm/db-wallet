@@ -149,3 +149,27 @@ test("editing keeps the limits: drinks 99, credit 999", () => {
   assert.deepEqual(plain(st.alerts), []);
   assert.equal(wallet.events.length, 3);
 });
+
+// H5.1: the amount field takes whole positive numbers only, like the edit
+// form and the credit form (parseCount). "0", "-5", "1e2" booked 1 and "2.5"
+// booked 2 without a word.
+test("the amount field refuses what is not a whole positive number", async () => {
+  for (const v of ["0", "-5", "1e2", "2.5", "", "abc"]) {
+    const w = await bootWalletPage({ hash: "max" });
+    $(w, "amount").value = v;
+    let focused = false;
+    $(w, "amount").focus = () => {
+      focused = true;
+    };
+    $(w, "btn-drink").click();
+    await settle();
+    assert.equal(unpaid(w), "0", `"${v}" booked nothing`);
+    assert.equal(statusText(w), "Ungültige Menge.", `"${v}"`);
+    assert.equal(focused, true, `"${v}": the focus goes to the field`);
+  }
+  const w = await bootWalletPage({ hash: "max" });
+  $(w, "amount").value = " 3 ";
+  $(w, "btn-drink").click();
+  await settle();
+  assert.equal(unpaid(w), "3");
+});

@@ -262,3 +262,73 @@ test("no shipped script revokes an object URL right after click()", () => {
     assert.doesNotMatch(src, /revokeObjectURL/, f + " should use helpers.downloadBlob");
   }
 });
+
+// H3.2: the QR export waits for gzip (and the QR library). A booking or a
+// wallet switch meanwhile clears the export — the build in flight must not
+// draw the old state afterwards (a bearer credential, on anna's page as max's).
+function gateGzip(w) {
+  let open;
+  let finished;
+  const gate = new Promise((r) => (open = r));
+  const done = new Promise((r) => (finished = r));
+  const Real = w.CompressionStream;
+  w.CompressionStream = class {
+    constructor(format) {
+      const real = new Real(format);
+      this.writable = real.writable;
+      this.readable = real.readable.pipeThrough(
+        new TransformStream({ start: () => gate, flush: () => finished() }),
+      );
+    }
+  };
+  return { open, done };
+}
+
+async function exportUser(w, url) {
+  const r = await w.dbWalletImportV2.parseImportHashPayload(url.split("#")[1]);
+  return { userId: r.remote.userId, drinks: r.remote.events.filter((e) => e.t === "d").length };
+}
+
+test("H3.2: a booking during the QR build: the old state is not drawn", async () => {
+  const { seedOpen } = require("./wallet-page");
+  const w = await bootWalletPage({ hash: "max", seed: seedOpen(1) });
+  const doc = w.document;
+  await w.dbWalletHelpers.loadQrLibrary();
+  const gz = gateGzip(w);
+  doc.getElementById("btn-export").click();
+  doc.getElementById("btn-export-link-qr").click();
+  await settle();
+  doc.getElementById("btn-drink").click();
+  gz.open();
+  await gz.done;
+  await settle();
+  const url = doc.getElementById("qr-url").value;
+  if (url) assert.equal((await exportUser(w, url)).drinks, 2, "a QR shows the new booking");
+  assert.equal(doc.getElementById("export-url").value, "");
+});
+
+test("H3.2: a wallet switch during the QR build: anna's page shows no QR of max", async () => {
+  const { flushHashChanges } = require("./wallet-page");
+  const w = await bootWalletPage({ hash: "max", seed: (e) => {
+    const S = e.dbWalletStorage;
+    for (const [u, n] of [["max", 2], ["anna", 1]]) {
+      const x = S.loadWallet(u);
+      S.appendEvents(x, [S.newEvent(x, "d", n)]);
+    }
+  } });
+  const doc = w.document;
+  await w.dbWalletHelpers.loadQrLibrary();
+  const gz = gateGzip(w);
+  doc.getElementById("btn-export").click();
+  doc.getElementById("btn-export-link-qr").click();
+  await settle();
+  w.location.hash = "#anna";
+  await flushHashChanges(w);
+  assert.equal(doc.getElementById("uid").textContent, "anna");
+  gz.open();
+  await gz.done;
+  await settle();
+  const url = doc.getElementById("qr-url").value;
+  if (url) assert.equal((await exportUser(w, url)).userId, "anna", "a QR on anna's page is hers");
+  assert.equal(doc.getElementById("qr-hint").textContent.includes("QR v"), !!url);
+});

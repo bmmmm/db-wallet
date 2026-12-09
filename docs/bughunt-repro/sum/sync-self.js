@@ -1,0 +1,10 @@
+const R=require("path").resolve(__dirname, "../../..") + "/tests/";
+const { makeEnv, plain } = require(R+"harness.js");
+const a = makeEnv({ deviceKey: "devA" }); const S=a.dbWalletStorage;
+const wl=S.loadWallet("anna"); S.appendEvents(wl,[S.newEvent(wl,"d",1)]);
+const bytes=a.dbWalletImportV2.encodeImportV2Bytes(S.loadWallet("anna"),"");
+const remote=a.dbWalletImportV2.decodeImportV2Bytes(bytes);
+console.log("remote.deviceId", remote.deviceId);
+const built=a.dbWalletImportV2.buildImportedWallet(remote); S.saveWallet(built.wallet);
+const after=S.loadWallet("anna");
+console.log("syncPeers", JSON.stringify(after.syncPeers), "active", JSON.stringify(plain(a.dbWalletSync.pickActivePeer(after))));

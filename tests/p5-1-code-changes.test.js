@@ -45,12 +45,14 @@ test("createActionCode: local and global, input untouched", () => {
   assert.ok(made.key, "a local code has a key");
   assert.equal(made.amount, 3);
 
-  const global = AC.createActionCode(wallet, { scope: "global", type: "g", amount: "150", label: "" }, 2000);
+  // Over 100 is refused, not clamped (E10/H4.2).
+  assert.match(AC.createActionCode(wallet, { scope: "global", type: "g", amount: "150", label: "" }, 2000).error, /100/);
+  const global = AC.createActionCode(wallet, { scope: "global", type: "g", amount: "100", label: "" }, 2000);
   assert.equal(snap(wallet), before);
   const g = global.wallet.globalActionCodes.find((c) => c.id === global.code.id);
   assert.match(g.id, /^global:/);
   assert.equal(g.key, undefined);
-  assert.equal(g.amount, 100, "global amount capped at 100");
+  assert.equal(g.amount, 100);
   assert.equal(g.label, "Guthaben +100");
 });
 
@@ -73,7 +75,8 @@ test("editActionCode: same scope edits in place (local rotates the key)", () => 
   assert.equal(c.label, "Sieben");
   assert.notEqual(c.key, oldKey, "key rotated: old QR codes stop booking");
 
-  const g = AC.editActionCode(wallet, "global:g1", { type: "g", amount: 500, label: " " }, 3000);
+  assert.match(AC.editActionCode(wallet, "global:g1", { type: "g", amount: 500, label: " " }, 3000).error, /100/);
+  const g = AC.editActionCode(wallet, "global:g1", { type: "g", amount: 100, label: " " }, 3000);
   const gc = g.wallet.globalActionCodes.find((x) => x.id === "global:g1");
   assert.equal(gc.amount, 100);
   assert.equal(gc.type, "g");

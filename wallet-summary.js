@@ -168,10 +168,6 @@
 
     return {
       userId: typeof src.userId === "string" ? src.userId : "",
-      v:
-        typeof src.v === "number" && Number.isFinite(src.v) && src.v > 0
-          ? src.v
-          : 1,
       events,
     };
   }
@@ -272,19 +268,11 @@
   function computeSummarySafe(wallet) {
     const userId =
       wallet && typeof wallet.userId === "string" ? wallet.userId : "";
-    const v =
-      wallet &&
-      typeof wallet.v === "number" &&
-      Number.isFinite(wallet.v) &&
-      wallet.v > 0
-        ? wallet.v
-        : 1;
     try {
       const normalized = normalizeWalletForSummary(wallet);
       const base = computeSummary({ events: normalized.events });
       return {
         userId: normalized.userId,
-        v: normalized.v,
         total: base.total,
         unpaid: base.unpaid,
         credit: base.credit,
@@ -304,7 +292,6 @@
 
     return {
       userId,
-      v,
       total: 0,
       unpaid: 0,
       credit: 0,

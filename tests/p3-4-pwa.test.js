@@ -348,6 +348,16 @@ test("activate deletes old caches, keeps the current one, claims clients", async
   assert.equal(sw.state.claim, 1);
 });
 
+// H2.5: the origin (bmmmm.github.io) is shared by every Pages project of the
+// account — activate must leave their caches alone.
+test("activate leaves the caches of other apps on the origin alone", async () => {
+  const sw = await installed();
+  await sw.caches.api.open("other-app-v1");
+  await sw.caches.api.open("db-wallet-v2-old");
+  await sw.activate();
+  assert.deepEqual(Array.from(sw.caches.stores.keys()).sort(), ["other-app-v1", sw.VERSION].sort());
+});
+
 test("non-GET and foreign-origin requests are left alone", async () => {
   const sw = await installed();
   const post = await sw.dispatchFetch(new FakeRequest(BASE + "wallet.html", { method: "POST" }));
@@ -471,4 +481,15 @@ test("assets: cache first; a miss goes to the network and is cached; offline mis
   sw.env.network = () => Promise.reject(new TypeError("offline"));
   r = await sw.dispatchFetch(asset("missing.js"));
   assert.equal((await r.responded).status, 503);
+});
+
+// H1.1: the `branches: [main]` filter of workflow_run matches the head branch of
+// the triggering run — a fork PR whose branch is named main passes it, and the
+// deploy would check out the fork's commit. Only a push in this repo deploys.
+test("pages deploys only after a push run of this repo (not a fork PR named main)", () => {
+  const cond = /\n\s+if: ([^\n]+)/.exec(PAGES_YML.split(/\njobs:/)[1])[1];
+  assert.match(cond, /github\.event\.workflow_run\.event == 'push'/);
+  assert.match(cond, /github\.event\.workflow_run\.head_repository\.full_name == github\.repository/);
+  assert.match(cond, /github\.event\.workflow_run\.conclusion == 'success'/);
+  assert.match(cond, /github\.event_name == 'workflow_dispatch' \|\|/);
 });

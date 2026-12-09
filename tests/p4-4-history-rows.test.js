@@ -271,3 +271,67 @@ test("long logs: 200 rows, then 'Ältere anzeigen'", async () => {
   assert.equal(rows(w).length, 250);
   assert.equal(btn($(w, "history-list"), "Ältere anzeigen (50)"), null);
 });
+
+// H3.1: event ids are the device key plus a counter per wallet, so two
+// wallets on one device share their root ids (devA.1). An edit form left open
+// on max must not land on anna's entry of the same id after a switch.
+test("H3.1: a wallet switch closes the open edit form", async () => {
+  const { flushHashChanges } = require("./wallet-page");
+  const w = await bootWalletPage({ hash: "max", seed: (e) => {
+    const S = e.dbWalletStorage;
+    for (const [u, n] of [["max", 2], ["anna", 1]]) {
+      const x = S.loadWallet(u);
+      S.appendEvents(x, [S.newEvent(x, "d", n)]);
+    }
+  } });
+  $(w, "mode-log").click();
+  $(w, "log-edit-toggle").checked = true;
+  $(w, "log-edit-toggle").dispatch("change");
+  btn(rows(w)[0], "Bearbeiten").click();
+  inputOf(editForm(rows(w)[0]), "number").value = "7";
+  w.location.hash = "#anna";
+  await flushHashChanges(w);
+  assert.equal($(w, "uid").textContent, "anna");
+  assert.ok(rows(w).length > 0);
+  assert.equal(rows(w).some((li) => editForm(li)), false, "no edit form on anna's rows");
+  assert.deepEqual(plain(w.dbWalletStorage.loadWallet("anna").events.map((e) => e.n)), [1]);
+});
+
+// H3.6: a date and amount edit in one step checks the pay boundary with the
+// NEW amount. A pay that settles nothing (its drinks were deleted) lets the
+// old amount pass the probe while the new one changes what is open.
+test("editing date and amount together cannot slip drinks under a pay", () => {
+  const { makeActionsCtx } = require("./actions-ctx");
+  const w = makeEnv({ deviceKey: "devA" });
+  const S = w.dbWalletStorage;
+  const A = w.dbWalletActions;
+  const day0 = new Date();
+  day0.setHours(0, 0, 0, 0);
+  const mon = day0.getTime() - 4 * DAY;
+  const fmt = (ts) => w.dbWalletHelpers.formatDate(ts);
+  const add = (t, n, ts) => {
+    const x = S.loadWallet("anna");
+    const e = S.newEvent(x, t, n);
+    e.ts = ts;
+    assert.equal(S.appendEvents(x, [e]), true);
+    return e;
+  };
+  const d2 = add("d", 2, mon + 9 * 3600e3);
+  add("p", undefined, mon + DAY + 9 * 3600e3);
+  let c = makeActionsCtx(w, S.loadWallet("anna"));
+  assert.equal(A.deleteEntry(c.ctx, d2.id), true);
+  const g = add("g", 3, mon + 2 * DAY + 8 * 3600e3);
+  c = makeActionsCtx(w, S.loadWallet("anna"));
+  assert.equal(A.editEntry(c.ctx, g.id, { date: fmt(mon), amount: "3" }), true, "the credit move is neutral");
+  const d1 = add("d", 1, mon + 3 * DAY + 10 * 3600e3);
+  const before = plain(w.dbWalletSummary.computeSummarySafe(S.loadWallet("anna")));
+
+  c = makeActionsCtx(w, S.loadWallet("anna"));
+  assert.equal(A.editEntry(c.ctx, d1.id, { date: fmt(mon), amount: "5" }), false);
+  assert.match(c.state.alerts.join("\n"), /über eine Bezahlung hinweg/);
+  assert.deepEqual(plain(w.dbWalletSummary.computeSummarySafe(S.loadWallet("anna"))), before, "nothing saved");
+
+  // Amount alone on the same day still works.
+  c = makeActionsCtx(w, S.loadWallet("anna"));
+  assert.equal(A.editEntry(c.ctx, d1.id, { date: fmt(d1.ts), amount: "5" }), true);
+});

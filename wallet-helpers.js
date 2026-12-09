@@ -10,6 +10,19 @@
   // and every input path; above it the codec's varint writer would throw and
   // brick every export.
   const MAX_EVENT_AMOUNT = 1000000000;
+  // E5/E10: the most one booking may carry — by hand (wallet-actions.js) and by
+  // an action code (action-codes.js, H4.2); a drink booking from 20 on asks
+  // first. wallet.html's amount field has max="99".
+  const BOOKING_LIMITS = Object.freeze({ drinkMax: 99, creditMax: 999, drinkConfirmFrom: 20 });
+
+  // A whole positive number typed into a form field ("", "2.5", "1e2", "0"
+  // are not): NaN otherwise. Every amount input reads through it.
+  function parseCount(value) {
+    const s = String(value == null ? "" : value).trim();
+    if (!/^\d+$/.test(s)) return NaN;
+    const n = parseInt(s, 10);
+    return n > 0 ? n : NaN;
+  }
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
 
@@ -295,23 +308,29 @@
     return cmpEventId(aId, bId);
   }
 
-  // Seq values from 2^40 up are not a booking count (a crafted import); an
-  // edit does not lift its device counter above them (newEvent).
+  // Seq values from 2^40 up are not a booking count: a migrated v1 id (its seq
+  // is a hash53 of the legacy id) or a crafted import. They neither order edits
+  // nor lift a device counter (newEvent, maxSeqForDevice).
   const EDIT_SEQ_LIMIT = 2 ** 40;
 
-  // The edit order of one id: its parsed compact id, or null for a migrated
-  // event (`oid`, its seq is a hash of the v1 id) or a non-compact id.
+  // The edit order of one id: its parsed compact id, or null for a non-compact
+  // id or a seq from EDIT_SEQ_LIMIT up. Decided by the id alone, never by `oid`:
+  // the binary codec does not carry `oid`, so another device must reach the
+  // same order without it (H2.1). A migrated id below the limit (a hash53 there,
+  // one in 8192) ranks by its seq — alike on every device.
   function editOrderOf(e) {
-    if (!e || (typeof e.oid === "string" && e.oid)) return null;
-    return parseCompactEventId(typeof e.id === "string" ? e.id : "");
+    if (!e) return null;
+    const parsed = parseCompactEventId(typeof e.id === "string" ? e.id : "");
+    return parsed && parsed.seq < EDIT_SEQ_LIMIT ? parsed : null;
   }
 
   // Which replacement of one entry is the later edit (> 0: a). Not by time —
   // an edit may move an entry further back: the higher seq wins, a tie the
   // larger deviceKey. newEvent lifts an edit's seq above every replacement of
   // the entry the device has seen, so an edit beats what it replaced, on every
-  // device; concurrent edits converge on one winner. Migrated and non-compact
-  // ids rank below, among themselves in canonical order.
+  // device; concurrent edits converge on one winner. Migrated (seq from
+  // EDIT_SEQ_LIMIT up) and non-compact ids rank below, among themselves in
+  // canonical order.
   function compareEdits(a, b) {
     const pa = editOrderOf(a);
     const pb = editOrderOf(b);
@@ -695,6 +714,12 @@
   // a backup first"; a string returned by `run` becomes its new label).
   let confirmPending = null;
 
+  // Drops an open question as declined (a wallet switch: the question was
+  // about the wallet that was open, H3.1).
+  function cancelConfirm() {
+    if (confirmPending) confirmPending(false);
+  }
+
   function confirmDialog(message, opts) {
     const text = String(message == null ? "" : message);
     const o = opts || {};
@@ -791,6 +816,8 @@
     REGISTRY_KEY,
     DEVICE_SYMBOLS,
     MAX_EVENT_AMOUNT,
+    BOOKING_LIMITS,
+    parseCount,
     randomId,
     randomToken,
     randomWalletId,
@@ -835,6 +862,7 @@
     onEnterOrSpace,
     notify,
     confirmDialog,
+    cancelConfirm,
     whenConfirmed,
   };
 })();

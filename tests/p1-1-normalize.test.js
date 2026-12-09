@@ -144,3 +144,95 @@ test("bookCredit and editEntry refuse amounts beyond the limits", () => {
   assert.equal(evs.find((x) => x.supersedes === old.id), undefined, "no replacement");
   assert.match(e.state.alerts.join(" "), /Höchstens 99\b/);
 });
+
+// H2.1: an own id near 2^53 (a crafted import with this device's key) must not
+// lift the counter there — seq + 1 would no longer change and every booking
+// would get the same id.
+test("H2.1: an imported own id at 2^53-1 does not freeze the event counter", () => {
+  const { persisted } = require("./harness");
+  const w = makeEnv({ deviceKey: "devA" });
+  const S = w.dbWalletStorage;
+  let wal = S.loadWallet("dora");
+  assert.equal(S.appendEvents(wal, [S.newEvent(wal, "d", 1)]), true);
+  const big = Number.MAX_SAFE_INTEGER.toString(36);
+  w.dbWalletImportV2.importRemoteWallet({ userId: "dora", walletId: wal.walletId, v: 2,
+    events: [{ id: "devA." + big, t: "g", n: 1, ts: Date.now() - 1000 }] }, {});
+  const ids = [];
+  for (let i = 0; i < 2; i++) {
+    wal = S.loadWallet("dora");
+    const ev = S.newEvent(wal, "d", 1);
+    assert.equal(S.appendEvents(wal, [ev]), true);
+    ids.push(ev.id);
+  }
+  assert.notEqual(ids[0], ids[1]);
+  for (const id of ids) assert.ok(w.dbWalletHelpers.parseCompactEventId(id).seq < 100, id);
+  assert.equal(persisted(w.localStorage, "dora").v, 2);
+});
+
+// H2.3: a ts beyond the largest valid date (8.64e15) is corrupt like a
+// negative one — stored as it is, it made every QR/link export throw.
+test("H2.3: an imported ts beyond the largest date is clamped, the export still works", () => {
+  for (const ts of [1e300, 8.64e15 + 1, "1e300"]) {
+    const w = makeEnv({ deviceKey: "devA" });
+    const S = w.dbWalletStorage;
+    const I = w.dbWalletImportV2;
+    let wal = S.loadWallet("dora");
+    assert.equal(S.appendEvents(wal, [S.newEvent(wal, "d", 1)]), true);
+    I.importRemoteWallet({ userId: "dora", walletId: wal.walletId, v: 2,
+      events: [{ id: "devX.1", t: "d", n: 1, ts }] }, {});
+    wal = S.loadWallet("dora");
+    const ev = wal.events.find((e) => e.id === "devX.1");
+    assert.ok(ev, `ts ${ts}: the event is kept`);
+    assert.equal(ev.ts, 0, `ts ${ts}: clamped like a negative one`);
+    assert.doesNotThrow(() => I.encodeImportV2Bytes(wal, null), `ts ${ts}`);
+  }
+});
+
+// H5.2: a reserved name maps to "user-<name>" before the conflict check, so an
+// import named "theme" never merges into another wallet called "user-theme".
+test("an import with a reserved name keeps apart from a foreign user-<name>", () => {
+  const w = makeEnv({ deviceKey: "devB" });
+  const S = w.dbWalletStorage;
+  const I = w.dbWalletImportV2;
+  const mine = S.loadWallet("user-theme");
+  assert.equal(S.appendEvents(mine, [S.newEvent(mine, "d", 2)]), true);
+  const remote = { userId: "theme", walletId: "BBBBBBBBBBBBBBBB", v: 2, events: [{ id: "devA.1", t: "d", n: 1, ts: 1700000000000 }] };
+  const built = I.buildImportedWallet(remote);
+  assert.notEqual(built.userId, "user-theme");
+  assert.match(built.userId, /^user-theme-/);
+  const same = I.buildImportedWallet({ userId: "theme", walletId: mine.walletId, v: 2, events: [] });
+  assert.equal(same.userId, "user-theme", "the same walletId joins it");
+});
+
+// H5.5: the name-conflict suffix comes from the imported walletId, unchecked;
+// "<b>#x" made "anna-<b>#", which no hash can open. It goes through
+// normalizeUserId like every other name.
+test("the import's conflict suffix is a normalized name part", () => {
+  const w = makeEnv({ deviceKey: "devB" });
+  const S = w.dbWalletStorage;
+  const I = w.dbWalletImportV2;
+  assert.equal(S.saveWallet(S.loadWallet("anna")), true);
+  const uid = I.importRemoteWallet({ userId: "anna", walletId: "<b>#x", v: 2, events: [] }, {});
+  assert.equal(typeof uid, "string");
+  assert.equal(w.dbWalletHelpers.normalizeUserId(uid), uid, `"${uid}" is a normalized name`);
+  assert.notEqual(uid, "anna");
+  assert.match(uid, /^anna-/);
+});
+
+// H6.1 (from "Offen geblieben"): a stored value that is no wallet object.
+// "5", '"x"' and "true" made loadWallet throw (the page did not boot); "[1,2]"
+// loaded, and a booking reported success while JSON.stringify of the array
+// dropped it. Such a value counts like unreadable JSON: an empty wallet.
+test("a stored value that is no object loads as an empty wallet; a booking sticks", () => {
+  const { makeStorage } = require("./harness");
+  for (const raw of ["5", '"x"', "true", "[1,2]"]) {
+    const storage = makeStorage();
+    storage.setItem("db-wallet:num", raw);
+    const w = makeEnv({ storage, deviceKey: "devA" });
+    const S = w.dbWalletStorage;
+    const x = S.loadWallet("num");
+    assert.equal(x.events.length, 0, raw);
+    assert.equal(S.appendEvents(x, [S.newEvent(x, "d", 1)]), true, raw);
+    assert.equal(S.loadWallet("num").events.length, 1, `${raw}: the booking was saved`);
+  }
+});

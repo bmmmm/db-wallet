@@ -58,13 +58,12 @@
     if (!raw) {
       return makeUniqueUserId("user-" + randomId());
     }
-    if (isReservedHashPrefix(raw)) {
-      return makeUniqueUserId("user-" + raw);
+    // A reserved name maps to "user-<name>" for good, so typing "theme"
+    // again opens that wallet instead of making user-theme-2, -3, … (H5.2).
+    if (isReservedHashPrefix(raw) || isReservedStorageKey(STORAGE_PREFIX + raw)) {
+      return "user-" + raw;
     }
-    if (!isReservedStorageKey(STORAGE_PREFIX + raw)) {
-      return raw;
-    }
-    return makeUniqueUserId("user-" + raw);
+    return raw;
   }
 
   // When storage is unavailable (private mode / quota) the generated key can't be
@@ -231,11 +230,19 @@
 
   // Highest seq already used by a device across the wallet's events. Shared by
   // ensureDeviceSeq and nextEventId so both agree on where the next id starts.
+  // Seqs from EDIT_SEQ_LIMIT up do not count (H2.1): a migrated v1 id whose
+  // prefix is this device's key, or a crafted import near 2^53, where seq + 1
+  // would no longer change and every booking would get the same id.
   function maxSeqForDevice(wallet, deviceKey) {
     let maxSeq = 0;
     for (const e of (wallet && wallet.events) || []) {
       const parsed = parseCompactEventId(e && e.id);
-      if (parsed && parsed.deviceKey === deviceKey && parsed.seq > maxSeq) {
+      if (
+        parsed &&
+        parsed.deviceKey === deviceKey &&
+        parsed.seq < helpers.EDIT_SEQ_LIMIT &&
+        parsed.seq > maxSeq
+      ) {
         maxSeq = parsed.seq;
       }
     }
@@ -264,26 +271,39 @@
   // The tombstone of a delete/undo: `refId` is the entry's root id. Its ts
   // counts nowhere (P5.5: the fold ignores the order of tombstones, undo
   // finds the newest own event by seq), so it is simply now.
-  function buildTombstoneEvent(wallet, refId) {
+  // opts.rowDelete marks the tombstone of a deleted history row (`del: 1`):
+  // the next undo asks only after such a deletion, not after an undo (H3.5).
+  // The mark is local — the codec writes only id/t/ref/ts and the import
+  // whitelist drops it — so it matters only for this device's own events.
+  function buildTombstoneEvent(wallet, refId, opts) {
     const ref = typeof refId === "string" ? refId.trim() : "";
     if (!ref) return null;
-    return {
+    const ev = {
       id: nextEventId(wallet),
       t: "x",
       ref,
       ts: Date.now(),
     };
+    if (opts && opts.rowDelete) ev.del = 1;
+    return ev;
   }
 
   // This device's newest event: the one with the highest seq on its deviceKey
-  // (ids are minted in increasing seq order), or null.
+  // (ids are minted in increasing seq order), or null. Seqs from
+  // EDIT_SEQ_LIMIT up (a migrated v1 id with this device's key) were not
+  // minted here (maxSeqForDevice).
   function lastOwnEvent(events) {
     const deviceKey = getDeviceKey();
     let best = null;
     let bestSeq = 0;
     for (const e of events || []) {
       const parsed = e && helpers.parseCompactEventId(e.id);
-      if (parsed && parsed.deviceKey === deviceKey && parsed.seq > bestSeq) {
+      if (
+        parsed &&
+        parsed.deviceKey === deviceKey &&
+        parsed.seq < helpers.EDIT_SEQ_LIMIT &&
+        parsed.seq > bestSeq
+      ) {
         best = e;
         bestSeq = parsed.seq;
       }
@@ -315,7 +335,8 @@
     if (!target || typeof target.id !== "string" || !target.id) return null;
 
     // afterDeletion = the last appended event was a real DELETE: a tombstone
-    // that is neither itself neutralized nor a neutralizer (a tombstone-of-a-
+    // with the local row-delete mark (an undo's tombstone has none, H3.5) that
+    // is neither itself neutralized nor a neutralizer (a tombstone-of-a-
     // tombstone, i.e. an undo-of-delete — its ref names a neutralized tombstone).
     // "Last appended" is this device's newest event (the highest own seq), not
     // the end of the canonical order: since P5.4 another device's event of the
@@ -330,6 +351,7 @@
     const afterDeletion = !!(
       lastAppended &&
       lastAppended.t === "x" &&
+      lastAppended.del === 1 &&
       typeof lastAppended.id === "string" &&
       lastAppended.id &&
       !neutralized.has(lastAppended.id) &&
@@ -374,15 +396,15 @@
   // An edit must be the later edit (helpers.compareEdits: the higher seq) than
   // every replacement of its entry this device has seen, a foreign one too:
   // lift the device counter above the highest seq of the chain (a Lamport
-  // clock per entry). Migrated ids (a hash as seq) and seqs from
-  // EDIT_SEQ_LIMIT up (a crafted import) do not count.
+  // clock per entry). Seqs from EDIT_SEQ_LIMIT up (a migrated id, a crafted
+  // import) do not count (editOrderOf).
   function liftSeqAboveEdits(wallet, rootId) {
     const deviceKey = getDeviceKey();
     let max = 0;
     for (const e of wallet.events || []) {
       if (!e || e.supersedes !== rootId) continue;
       const order = helpers.editOrderOf(e);
-      if (order && order.seq < helpers.EDIT_SEQ_LIMIT && order.seq > max) max = order.seq;
+      if (order && order.seq > max) max = order.seq;
     }
     if (deviceSeq(wallet, deviceKey) <= max) wallet.seq[deviceKey] = max + 1;
   }
@@ -435,6 +457,8 @@
   // the import all go through this one function: if they disagreed, saveWallet
   // would mistake the difference for a two-tab id collision and re-mint a
   // duplicate on every open.
+  const MAX_TS = 8.64e15;
+
   function normalizeEvent(ev) {
     if (!ev || typeof ev !== "object") return null;
     if (typeof ev.id !== "string" || !ev.id) return null;
@@ -447,7 +471,10 @@
       else out[key] = value;
     };
 
-    if (typeof ev.ts !== "number" || !Number.isFinite(ev.ts) || ev.ts < 0) {
+    // The largest valid Date (8.64e15 ms): a ts above it is as corrupt as a
+    // negative one and made the codec's varint writer throw too (H2.3).
+    const validTs = (v) => Number.isFinite(v) && v >= 0 && v <= MAX_TS;
+    if (typeof ev.ts !== "number" || !validTs(ev.ts)) {
       const parsedTs =
         typeof ev.ts === "string" && ev.ts.trim() !== "" ? Number(ev.ts) : NaN;
       // Keep the event instead of dropping it on a corrupt ts — dropping
@@ -456,8 +483,11 @@
       // A NEGATIVE ts is also clamped to 0: it is a finite number so it would
       // otherwise slip through unnormalized and later make the export codec's
       // unsigned varint writer throw (bricking every QR/link export).
-      patch("ts", Number.isFinite(parsedTs) && parsedTs >= 0 ? parsedTs : 0);
+      patch("ts", validTs(parsedTs) ? parsedTs : 0);
     }
+
+    // The local row-delete mark (H3.5) exists only on a tombstone.
+    if (ev.del !== undefined && !(ev.t === "x" && ev.del === 1)) patch("del", undefined);
 
     if (ev.t === "p") {
       if (ev.n !== undefined) patch("n", undefined);
@@ -552,7 +582,11 @@
       unsavedWalletIds.set(fresh, []);
       return fresh;
     }
-    const obj = hasParsedOverride ? parsedOverride : safeParse(raw) || {};
+    // A stored value that is no wallet object ("5", "true", an array) counts
+    // like unreadable JSON: an empty wallet. A number made the code below
+    // throw, and an array lost every booking in JSON.stringify (H6.1).
+    const parsed = hasParsedOverride ? parsedOverride : safeParse(raw);
+    const obj = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
     if (!Array.isArray(obj.events)) obj.events = [];
     if (!Array.isArray(obj.actionCodes)) obj.actionCodes = [];
     if (!Array.isArray(obj.devices)) obj.devices = [];
@@ -640,21 +674,27 @@
     );
   }
 
-  // Union two arrays of objects keyed by `keyName`; the local version wins on a
-  // shared key. Used to reconcile action codes / devices with a concurrent tab's
-  // persisted copy instead of clobbering it with our stale in-memory array.
-  function unionArrayByKey(localArr, persistedArr, keyName) {
+  // Union two lists of action codes by id: on a shared id the newer copy wins
+  // (the higher `updatedAt`), a tie stays local (this tab's own edit, saved in
+  // the millisecond of the copy it replaced). Used to reconcile with a
+  // concurrent tab's persisted copy: a stale tab must neither drop a code the
+  // other tab created nor bring back a key it rotated (H2.2) — the revoked QR
+  // would book again.
+  function unionCodesById(localArr, persistedArr) {
     const local = Array.isArray(localArr) ? localArr : [];
     const persisted = Array.isArray(persistedArr) ? persistedArr : [];
     if (!persisted.length) return local;
+    const stamp = (c) => (c && typeof c.updatedAt === "number" ? c.updatedAt : 0);
     const byKey = new Map();
     for (const item of persisted) {
-      const k = item && typeof item[keyName] === "string" ? item[keyName] : null;
+      const k = item && typeof item.id === "string" ? item.id : null;
       if (k) byKey.set(k, item);
     }
     for (const item of local) {
-      const k = item && typeof item[keyName] === "string" ? item[keyName] : null;
-      if (k) byKey.set(k, item);
+      const k = item && typeof item.id === "string" ? item.id : null;
+      if (!k) continue;
+      const other = byKey.get(k);
+      if (!other || stamp(item) >= stamp(other)) byKey.set(k, item);
     }
     return Array.from(byKey.values());
   }
@@ -678,25 +718,20 @@
       );
     }
     if (Array.isArray(persisted.actionCodes)) {
-      wallet.actionCodes = unionArrayByKey(
-        wallet.actionCodes,
-        persisted.actionCodes,
-        "id",
-      );
+      wallet.actionCodes = unionCodesById(wallet.actionCodes, persisted.actionCodes);
     }
     if (Array.isArray(persisted.globalActionCodes)) {
-      wallet.globalActionCodes = unionArrayByKey(
+      wallet.globalActionCodes = unionCodesById(
         wallet.globalActionCodes,
         persisted.globalActionCodes,
-        "id",
       );
     }
-    if (Array.isArray(persisted.devices)) {
-      wallet.devices = unionArrayByKey(
-        wallet.devices,
-        persisted.devices,
-        "deviceKey",
-      );
+    // Devices like an import (mergeWalletDevices): both lists, and
+    // ensureWalletDevices keeps per device the newer lastSeenAt with its symbol.
+    if (Array.isArray(persisted.devices) && persisted.devices.length) {
+      const local = Array.isArray(wallet.devices) ? wallet.devices : [];
+      wallet.devices = local.concat(persisted.devices);
+      ensureWalletDevices(wallet);
     }
     if (codesApi && typeof codesApi.applyDeletedActionCodes === "function") {
       codesApi.applyDeletedActionCodes(wallet);
@@ -767,13 +802,31 @@
   let hasShownWalletReplacedError = false;
 
   // Why the last saveWallet call refused: "reserved" (userId collides with an
-  // internal key), "replaced" (walletId changed in another tab, P1.9), "quota"
+  // internal key), "replaced" (walletId changed in another tab, P1.9),
+  // "removed" (deleted in another tab, H3.7), "quota"
   // (the write itself failed), or null after a successful save. Callers that
   // report the failure themselves (import) pick their message by it.
   let lastSaveError = null;
 
   function getLastSaveError() {
     return lastSaveError;
+  }
+
+  // Wallets this page saw deleted in another tab (H3.7). While the record
+  // stays gone, a save of such a wallet is refused: the stale page would
+  // re-create it empty under a new walletId. A wallet created anew elsewhere
+  // has another walletId, so the stale-tab guard (P1.9) takes over then.
+  const removedElsewhere = new Set();
+
+  function markRemovedElsewhere(userId) {
+    if (typeof userId === "string" && userId) removedElsewhere.add(userId);
+  }
+
+  function notifyWalletRemoved(userId) {
+    helpers.notify(
+      `Das Wallet „${userId}“ wurde in einem anderen Tab gelöscht — nichts gespeichert.`,
+      { kind: "error" },
+    );
   }
 
   // P1.9 in the status line: the stale tab can only reload, so offer that.
@@ -828,6 +881,12 @@
           { kind: "error" },
         );
       }
+      return false;
+    }
+
+    if (removedElsewhere.has(wallet.userId) && !safeLocalStorageGetItem(storageKey)) {
+      lastSaveError = "removed";
+      if (!quiet) notifyWalletRemoved(wallet.userId);
       return false;
     }
 
@@ -1112,6 +1171,7 @@
     loadWallet,
     saveWallet,
     getLastSaveError,
+    markRemovedElsewhere,
     notifyWalletReplaced,
     getAllWallets,
     walletBackupData,

@@ -4,7 +4,7 @@
   const summaryApi = window.dbWalletSummary || null;
   if (!helpers || !storage || !summaryApi) return;
 
-  const { randomWalletId, MAX_EVENT_AMOUNT } = helpers;
+  const { randomWalletId, MAX_EVENT_AMOUNT, parseCount } = helpers;
   const {
     saveWallet,
     newEvent,
@@ -15,8 +15,9 @@
   } = storage;
   const { dateStrFromTimestamp } = summaryApi;
 
-  // E5: limits of one booking (wallet.html's amount field has max="99").
-  const LIMITS = Object.freeze({ drinkMax: 99, creditMax: 999, drinkConfirmFrom: 20 });
+  // E5: limits of one booking (wallet-helpers.js, shared with the action codes).
+  const LIMITS = helpers.BOOKING_LIMITS;
+  const OTHER_WALLET_OPEN = "Inzwischen ist ein anderes Wallet offen — nichts geändert.";
   const SAVE_FAILED_MESSAGE =
     "Speichern fehlgeschlagen — Aktion verworfen (Speicher voll oder blockiert).";
 
@@ -39,10 +40,13 @@
   // A refused save: after a reset in another tab only a reload helps (P1.9),
   // otherwise storage is full or blocked.
   function reportSaveFailure(ctx) {
-    if (storage.getLastSaveError() === "replaced") {
+    const why = storage.getLastSaveError();
+    if (why === "replaced") {
       storage.notifyWalletReplaced();
       return;
     }
+    // saveWallet has said it: deleted in another tab (H3.7).
+    if (why === "removed") return;
     ctx.dialogAlert(SAVE_FAILED_MESSAGE);
   }
 
@@ -90,14 +94,6 @@
     return helpers.whenConfirmed(ctx.dialogConfirm(message, opts), run, onNo);
   }
 
-  // A whole positive number typed into a form field ("" or "2.5" are not).
-  function parseCount(value) {
-    const s = String(value == null ? "" : value).trim();
-    if (!/^\d+$/.test(s)) return NaN;
-    const n = parseInt(s, 10);
-    return n > 0 ? n : NaN;
-  }
-
   // How many drinks removing the entry `rootId` re-opens (> 0 only for a pay):
   // the whole edit chain goes, not just its root event — a replacement left
   // behind would keep the pay alive.
@@ -123,12 +119,26 @@
   }
 
   function bookDrink(ctx) {
-    const n = ctx.getAmount();
+    // Whole positive numbers only, like the edit and credit forms (H5.1):
+    // "0", "-5", "1e2" or "2.5" used to book 1 or 2 without a word.
+    const n = parseCount(ctx.getAmount());
+    if (!n) {
+      if (typeof ctx.focusAmount === "function") ctx.focusAmount();
+      ctx.dialogAlert("Ungültige Menge.");
+      return false;
+    }
     if (n > LIMITS.drinkMax) {
       ctx.dialogAlert(`Höchstens ${LIMITS.drinkMax} Getränke auf einmal.`);
       return false;
     }
+    const userId = ctx.getUserId();
     const book = () => {
+      // During the question the page may have switched to another wallet
+      // (H3.1): the amount was meant for this one.
+      if (ctx.getUserId() !== userId) {
+        notify(ctx, OTHER_WALLET_OPEN);
+        return false;
+      }
       // Read the wallet only now: during the dialog another tab may have
       // replaced it (storage event).
       const wallet = ctx.getWallet();
@@ -279,7 +289,7 @@
       { okLabel: "Alles löschen", danger: true },
       () => {
         if (ctx.getUserId() !== userId) {
-          notify(ctx, "Inzwischen ist ein anderes Wallet offen — nichts geändert.");
+          notify(ctx, OTHER_WALLET_OPEN);
           return false;
         }
         return doReset(ctx, ctx.getWallet(), userId);
@@ -297,6 +307,17 @@
     // old export can't confuse a new booking with a deleted one.
     storage.ensureDeviceSeq(wallet);
     const seq = Object.assign({}, wallet.seq || {});
+    // Another tab may have booked meanwhile: its ids are in the stored log, not
+    // in this tab's copy (H2.6). Carry the higher counter of both.
+    const stored = storage.loadWallet(wallet.userId);
+    if (stored) {
+      storage.ensureDeviceSeq(stored);
+      for (const [key, value] of Object.entries(stored.seq || {})) {
+        if (typeof value === "number" && Number.isFinite(value) && !(seq[key] >= value)) {
+          seq[key] = value;
+        }
+      }
+    }
     const next = {
       userId: wallet.userId,
       walletId: randomWalletId(),
@@ -352,14 +373,14 @@
       () => {
         const current = ctx.getWallet();
         if (ctx.getUserId() !== userId) {
-          notify(ctx, "Inzwischen ist ein anderes Wallet offen — nichts geändert.");
+          notify(ctx, OTHER_WALLET_OPEN);
           return false;
         }
         if (!findEntry(current, rootId)) {
           notify(ctx, "Dieser Eintrag ist schon entfernt.");
           return false;
         }
-        if (!persistEvents(ctx, current, [buildTombstoneEvent(current, rootId)])) return false;
+        if (!persistEvents(ctx, current, [buildTombstoneEvent(current, rootId, { rowDelete: true })])) return false;
         ctx.clearExport();
         ctx.onStateChanged();
         notify(ctx, `Eintrag gelöscht · ${balanceText(ctx)}`);
@@ -434,42 +455,6 @@
       }
     }
 
-    // Reject moving the entry across a pay ("p") boundary in EITHER direction.
-    // Balance is folded in strict ts order and a pay clamps it to 0, so
-    // relocating an event to the other side of a pay silently re-settles it
-    // (flips paid<->unpaid). A move within the same inter-pay segment is purely
-    // additive and leaves unpaid/credit untouched; if a same-amount move at the
-    // new ts changes them, the new date crossed a pay.
-    //
-    // Drop the WHOLE root chain (not just the visible id) and give the probe
-    // event supersedes=root, otherwise an earlier replacement of the same entry
-    // would resurface and double-count, falsely rejecting every chain edit.
-    if (newTs !== target.ts) {
-      const movedSameAmount = {
-        events: wallet.events
-          .filter((e) => e && helpers.eventRootId(e) !== rootId)
-          .concat([
-            {
-              id: target.id + ".edit-probe",
-              t: target.t,
-              n: target.t === "p" ? undefined : target.n,
-              ts: newTs,
-              supersedes: rootId,
-            },
-          ]),
-      };
-      // Compare both sides through the same code path (computeSummarySafe) so
-      // normalization can't fabricate a spurious diff.
-      const baseline = summaryApi.computeSummarySafe(wallet);
-      const probe = summaryApi.computeSummarySafe(movedSameAmount);
-      if (probe.unpaid !== baseline.unpaid || probe.credit !== baseline.credit) {
-        ctx.dialogAlert(
-          "Das neue Datum verschiebt den Eintrag über eine Bezahlung hinweg und würde bezahlte/offene Getränke verändern. Bearbeitung abgebrochen.",
-        );
-        return false;
-      }
-    }
-
     let newAmount;
     if (target.t !== "p") {
       const parsed = parseCount(v.amount);
@@ -490,6 +475,45 @@
       }
       newAmount = Math.min(parsed, MAX_EVENT_AMOUNT);
     }
+
+    // Reject moving the entry across a pay ("p") boundary in EITHER direction.
+    // Balance is folded in strict ts order and a pay clamps it to 0, so
+    // relocating an event to the other side of a pay silently re-settles it
+    // (flips paid<->unpaid). A move within the same inter-pay segment is purely
+    // additive and leaves unpaid/credit untouched; if the replacement at the
+    // new ts gives other numbers than the same replacement at the old ts, the
+    // new date crossed a pay. Both carry the NEW amount: with the old one a
+    // date+amount edit slipped past a pay that settles nothing (H3.6).
+    //
+    // Drop the WHOLE root chain (not just the visible id) and give the probe
+    // event supersedes=root, otherwise an earlier replacement of the same entry
+    // would resurface and double-count, falsely rejecting every chain edit.
+    if (newTs !== target.ts) {
+      const replacedAt = (ts) => ({
+        events: wallet.events
+          .filter((e) => e && helpers.eventRootId(e) !== rootId)
+          .concat([
+            {
+              id: target.id + ".edit-probe",
+              t: target.t,
+              n: target.t === "p" ? undefined : newAmount,
+              ts,
+              supersedes: rootId,
+            },
+          ]),
+      });
+      // Compare both sides through the same code path (computeSummarySafe) so
+      // normalization can't fabricate a spurious diff.
+      const baseline = summaryApi.computeSummarySafe(replacedAt(target.ts));
+      const probe = summaryApi.computeSummarySafe(replacedAt(newTs));
+      if (probe.unpaid !== baseline.unpaid || probe.credit !== baseline.credit) {
+        ctx.dialogAlert(
+          "Das neue Datum verschiebt den Eintrag über eine Bezahlung hinweg und würde bezahlte/offene Getränke verändern. Bearbeitung abgebrochen.",
+        );
+        return false;
+      }
+    }
+
     if (newTs === target.ts && (target.t === "p" || newAmount === target.n)) {
       notify(ctx, "Keine Änderung.");
       return true;

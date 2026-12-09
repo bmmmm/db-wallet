@@ -351,6 +351,11 @@ test("hashFromPastedLink: only the part after '#' counts", async () => {
   assert.equal(hashFromPastedLink("  #ac:xyz \n"), "ac:xyz");
   assert.equal(hashFromPastedLink("i2:AbC\nd-1"), "i2:AbCd-1", "a wrapped link joins up");
   assert.equal(hashFromPastedLink("https://x.example/wallet.html%23acg:q"), "acg:q");
+  // H5.6: a link passed on through encodeURIComponent ("#" and ":" encoded).
+  const link = "https://x.example/db-wallet/wallet.html#i2:H4sIAAAA";
+  assert.equal(hashFromPastedLink(encodeURIComponent(link)), "i2:H4sIAAAA");
+  assert.equal(hashFromPastedLink("https://x.example/wallet.html%23ac%3Axyz"), "ac:xyz");
+  assert.equal(hashFromPastedLink("https://x.example/wallet.html%23i2%3A%E0%A4"), "i2%3A%E0%A4", "no valid encoding: as pasted");
   assert.equal(hashFromPastedLink(""), "");
 });
 
@@ -626,4 +631,45 @@ test("storage: walletBackupData is the shape wallet.html exports", () => {
   assert.equal(data.theme, "Paper Mint");
   assert.equal(S.walletBackupFileName("jörg x", "2026-11-17", "backup"), "db-wallet-j_rg_x-2026-11-17-backup.json");
   assert.equal(S.walletBackupFileName("max", "2026-11-17", ""), "db-wallet-max-2026-11-17.json");
+});
+
+// H3.7: the list follows deletes in another tab, and "Öffnen" on a card that
+// is out of date does not re-create the deleted wallet empty.
+test("the wallet list follows a delete in another tab", async () => {
+  const storage = seedStorage({ anna: 1, max: 2 });
+  const w = await bootIndex({ storage });
+  assert.ok(cardOf(w, "max"));
+  storage.removeItem("db-wallet:max");
+  w._dispatch("storage", { key: "db-wallet:max", newValue: null });
+  await settle();
+  assert.equal(cardOf(w, "max"), undefined);
+  assert.ok(cardOf(w, "anna"));
+});
+
+test("Öffnen on a wallet deleted meanwhile opens nothing", async () => {
+  const storage = seedStorage({ anna: 1, max: 2 });
+  const w = await bootIndex({ storage });
+  const open = btnIn(cardOf(w, "max"), "wallet-open");
+  storage.removeItem("db-wallet:max"); // no event: e.g. missed while frozen
+  open.click();
+  await settle();
+  assert.deepEqual(visited(w), [], "no wallet.html#max");
+  assert.match($(w, "status-text").textContent, /„max“ gibt es auf diesem Gerät nicht mehr/);
+  assert.equal(cardOf(w, "max"), undefined, "the list is read again");
+});
+
+// H5.2: a reserved name ("theme", "device", "registry") maps to "user-<name>"
+// for good; it used to make a new unique name every time (user-theme-2, …).
+test("a reserved name opens the same wallet every time", async () => {
+  const storage = seedStorage({ "user-theme": 3 });
+  const w = await bootIndex({ storage });
+  const input = $(w, "username");
+  input.value = "Theme";
+  input.dispatch("input");
+  assert.equal($(w, "username-hint").textContent, "Öffnet das vorhandene Wallet „user-theme“.");
+  $(w, "btn-start").click();
+  assert.deepEqual(visited(w).map(String), [BASE + "wallet.html#user-theme"]);
+  const S = w.dbWalletStorage;
+  assert.equal(S.ensureNonReservedUserId("device"), "user-device");
+  assert.equal(S.ensureNonReservedUserId("registry"), "user-registry");
 });
