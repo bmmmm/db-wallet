@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { bootWalletPage } = require("./wallet-page");
-const { REPO, waitFor } = require("./harness");
+const { REPO, settle, waitFor } = require("./harness");
 
 const read = (f) => fs.readFileSync(path.join(REPO, f), "utf8");
 
@@ -93,4 +93,26 @@ test("both exports run the same preparation: device stamped, saved once", async 
   assert.equal(lastSeen(), before + 120000);
   assert.equal(saves, 2);
   D.now = realNow;
+});
+
+// H5.4: the Raw-Log follows every save, not only bookings: a device pick, the
+// sync line's "passt" and an export saved the wallet while the raw view kept
+// the old text.
+test("Raw-Log shows the stored wallet after a device pick and an export", async () => {
+  const { find, findAll } = require("./fake-dom");
+  const w = await bootWalletPage({ hash: "max", seed: seedTwo });
+  const doc = w.document;
+  const raw = () => JSON.parse(doc.getElementById("history").textContent);
+  const stored = () => JSON.parse(JSON.stringify(w.dbWalletStorage.loadWallet("max")));
+  doc.getElementById("mode-raw").click();
+  const sel = doc.getElementById("device-symbol-selector");
+  find(sel, (el) => el.tagName === "BUTTON" && el.classList.contains("device-toggle")).click();
+  findAll(sel, (el) => el.tagName === "BUTTON" && el.classList.contains("device-symbol"))[2].click();
+  await settle();
+  assert.deepEqual(raw().devices, stored().devices, "after the device pick");
+
+  doc.getElementById("btn-export").click();
+  doc.getElementById("btn-export-link-qr").click();
+  await waitFor(() => doc.getElementById("qr-url").value, "qr url");
+  assert.deepEqual(raw().devices, stored().devices, "after the export");
 });

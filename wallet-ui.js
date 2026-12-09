@@ -378,9 +378,16 @@
       // ignore
     }
 
+    // A save that is no booking (device pick, "passt", export): the raw
+    // view shows the saved wallet, so it follows (H5.4).
+    const saveAndShowRaw = (w) => {
+      const ok = saveWallet(w);
+      if (historyUi && typeof historyUi.refreshRaw === "function") historyUi.refreshRaw();
+      return ok;
+    };
+
     const invalidateCaches = () => {
       summaryCache = null;
-      if (historyUi) historyUi.invalidateCache();
     };
 
     const getSummary = () => {
@@ -411,7 +418,7 @@
             typeof setLocalDeviceSymbol === "function"
               ? setLocalDeviceSymbol(wallet, sym)
               : false;
-          if (ok) saveWallet(wallet);
+          if (ok) saveAndShowRaw(wallet);
           return ok;
         },
         onChange: () => {
@@ -455,7 +462,7 @@
     if (syncUi && typeof syncUi.init === "function") {
       syncUi.init({
         getWallet: () => wallet,
-        saveWallet: (w) => saveWallet(w),
+        saveWallet: (w) => saveAndShowRaw(w),
         getLocalSymbol: () =>
           (typeof getLocalDeviceSymbol === "function"
             ? getLocalDeviceSymbol(wallet)
@@ -537,7 +544,7 @@
       } catch (e) {
         // ignore
       }
-      if (codesChanged || deviceChanged) saveWallet(wallet);
+      if (codesChanged || deviceChanged) saveAndShowRaw(wallet);
       if (codesChanged && actionCodesUi) actionCodesUi.refresh();
     }
 
