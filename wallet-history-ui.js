@@ -28,7 +28,8 @@
   let onAfterRender = null;
   let onEditEntry = null;
   let onDeleteEntry = null;
-  let limits = { drinkMax: 99, creditMax: 999 };
+  // The booking limits (wallet-helpers.js); wallet-ui.js passes the same.
+  let limits = (window.dbWalletHelpers && window.dbWalletHelpers.BOOKING_LIMITS) || {};
 
   function setPressed(btn, on) {
     if (!btn) return;

@@ -10,6 +10,19 @@
   // and every input path; above it the codec's varint writer would throw and
   // brick every export.
   const MAX_EVENT_AMOUNT = 1000000000;
+  // E5/E10: the most one booking may carry — by hand (wallet-actions.js) and by
+  // an action code (action-codes.js, H4.2); a drink booking from 20 on asks
+  // first. wallet.html's amount field has max="99".
+  const BOOKING_LIMITS = Object.freeze({ drinkMax: 99, creditMax: 999, drinkConfirmFrom: 20 });
+
+  // A whole positive number typed into a form field ("", "2.5", "1e2", "0"
+  // are not): NaN otherwise. Every amount input reads through it.
+  function parseCount(value) {
+    const s = String(value == null ? "" : value).trim();
+    if (!/^\d+$/.test(s)) return NaN;
+    const n = parseInt(s, 10);
+    return n > 0 ? n : NaN;
+  }
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
 
@@ -803,6 +816,8 @@
     REGISTRY_KEY,
     DEVICE_SYMBOLS,
     MAX_EVENT_AMOUNT,
+    BOOKING_LIMITS,
+    parseCount,
     randomId,
     randomToken,
     randomWalletId,

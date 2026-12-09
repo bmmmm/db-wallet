@@ -99,6 +99,12 @@ Gut zu wissen:
 
 - **Betrag und Typ** werden aus dem **gespeicherten** Code gelesen, nie aus
   manipulierbaren QR-Feldern.
+- **Limits:** Ein Code bucht nie mehr als eine Buchung von Hand — Trinken 1 bis 99,
+  Guthaben 1 bis 999, global Trinken bis 99 und Guthaben bis 100. Das Formular lehnt
+  mehr ab (nichts wird still gekürzt) und fragt ab 20 Getränken einmal nach. Ein
+  älterer oder importierter Code über dem Limit bleibt gespeichert, bucht aber
+  nichts, bis er bearbeitet ist; ein gedrucktes `#acg:` mit 100 Getränken gilt nicht
+  mehr.
 - Bearbeiten (Name/Menge/Typ) erneuert den **Key** — **alte QR-Codes werden
   beim Einlösen strikt abgelehnt**. Ist die importierte Fassung eines Codes neuer
   (`updatedAt`), übernimmt der Import Label/Menge/Typ **und den Key**: Der Widerruf

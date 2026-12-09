@@ -82,10 +82,37 @@
   // The booking an `acg:` payload asks for: the one reading of it (the confirm
   // in wallet-ui.js, the wallet picker in wallet-hash-actions.js). null for an
   // invalid payload.
+  // A payload over the code limit (100 drinks, E10/H4.2) decodes — the
+  // card of a stored code keeps its QR — but books nothing.
   function globalPayloadAction(payload) {
     const p = normalizeGlobalPayload(payload);
     if (!p) return null;
+    if (p.n > codeAmountMax("global", p.t)) return null;
     return { type: p.t, amount: p.n, label: p.l || "" };
+  }
+
+  // E10/H4.2: a code never books more than a booking by hand allows (99
+  // drinks, 999 credit; a global credit code keeps its 100). Checked when a
+  // code is created, edited or redeemed — what is stored or imported stays as
+  // it is (normalizeAmount keeps its 1e9 ceiling).
+  const BOOKING_LIMITS = helpers.BOOKING_LIMITS;
+  function codeAmountMax(scope, type) {
+    if (normalizeType(type) === "d") return BOOKING_LIMITS.drinkMax;
+    return normalizeScope(scope) === "global"
+      ? GLOBAL_ACTION_MAX_AMOUNT
+      : BOOKING_LIMITS.creditMax;
+  }
+
+  // "" when `value` (a whole positive number, as typed) is an amount a code of
+  // this scope and type may book, else the message for the user.
+  function codeAmountError(scope, type, value) {
+    const n = helpers.parseCount(value);
+    if (!(n > 0)) return "Ungültige Menge.";
+    const max = codeAmountMax(scope, type);
+    if (n <= max) return "";
+    return normalizeType(type) === "d"
+      ? `Ein Action Code bucht höchstens ${max} Getränke auf einmal.`
+      : `Ein ${normalizeScope(scope) === "global" ? "globaler " : ""}Action Code schreibt höchstens ${max} Getränke Guthaben gut.`;
   }
 
   function defaultLabelForType(type, amount) {
@@ -500,8 +527,9 @@
 
   // --- Code changes as pure functions -----------------------------------
   // (wallet, change) -> { wallet: next, code, trimmedCount } (delete:
-  // { wallet: next, removed, trimmedCount }), or null when there is nothing to
-  // change. `next` is a shallow copy of the wallet with fresh code lists; the
+  // { wallet: next, removed, trimmedCount }), null when there is nothing to
+  // change, or { error } (create/edit) for an amount the code may not book
+  // (codeAmountError, E10/H4.2): nothing is clamped. `next` is a shallow copy of the wallet with fresh code lists; the
   // input wallet and its codes stay untouched. The panel (action-codes-ui.js)
   // saves `next` once, so a conversion (delete + create) is a single save and
   // a refused save leaves the shown wallet as it was.
@@ -543,6 +571,9 @@
 
   function createActionCode(wallet, change, now = Date.now()) {
     if (!wallet || typeof wallet !== "object") return null;
+    const c = change || {};
+    const error = codeAmountError(c.scope, c.type, c.amount);
+    if (error) return { error };
     const next = copyCodeLists(wallet);
     const code = addCodeOfScope(next, change && change.scope, change, now);
     const trimmedCount = settleCodeLists(next);
@@ -565,6 +596,8 @@
     if (!current) return null;
     const fromScope = global ? "global" : "local";
     const toScope = change && change.scope ? normalizeScope(change.scope) : fromScope;
+    const error = codeAmountError(toScope, change && change.type, change && change.amount);
+    if (error) return { error };
     let code = current;
     if (toScope !== fromScope) {
       removeActionCode(next, codeId, now);
@@ -613,6 +646,8 @@
     mergeGlobalActionCodes,
     normalizeGlobalActionCodes,
     globalPayloadAction,
+    codeAmountMax,
+    codeAmountError,
     removeActionCode,
     applyDeletedActionCodes,
     mergeDeletedActionCodes,

@@ -257,3 +257,8 @@ auf einem echten Handy ist weiter offen (O1 in `open-points.md`).
   bis es „Aktualisieren“ tippt. Vom Stand 2026-11-25 (`5e81555`) aus bootet alles (S6).
   `preview.html` zeigt kein „v2“ mehr; ein altes `import-preview.js` prüft das Element
   auf `null` und läuft weiter.
+- **H4.2 Code-Limits (E10).** Der neue Stand lehnt beim Anlegen und Bearbeiten Codes
+  über 99 Getränke / 999 Guthaben (global 99 / 100) ab, und ein gespeicherter Code
+  darüber bucht nichts mehr. Gespeichertes ändert sich nicht: Ein alter Stand liest
+  dieselben Codes, und ein Code mit 500 bucht dort weiter 500, bis das Gerät
+  aktualisiert. Das Format bleibt gleich.

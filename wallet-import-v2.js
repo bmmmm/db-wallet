@@ -1707,6 +1707,20 @@
     // separately.
     const type = normalizeType(match.type) || "g";
 
+    // E10/H4.2: a code stored over the booking limit (made before the limit,
+    // or imported) stays stored but books nothing until it is edited.
+    if (
+      typeof actionCodesApi.codeAmountError === "function" &&
+      actionCodesApi.codeAmountError("local", type, amount)
+    ) {
+      helpers.notify(
+        `Action Code „${match.label || ""}“ bucht ${amount} auf einmal, mehr als eine Buchung erlaubt.\nBitte den Code bearbeiten.\nBuchung verweigert.`,
+        { kind: "error" },
+      );
+      replaceHash(targetUserId);
+      return { userId: targetUserId, redirectedToPreview: false };
+    }
+
     const event = newEvent(wallet, type === "d" ? "d" : "g", amount);
     if (!appendEvents(wallet, [event])) {
       if (storage.getLastSaveError() === "replaced") {

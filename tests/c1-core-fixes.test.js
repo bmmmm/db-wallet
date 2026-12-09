@@ -219,9 +219,11 @@ test("global code amounts clamp to 1..100 (junk = 1) wherever a code is built or
   assert.equal(stored[0].label, "Guthaben +1");
   const wallet = w.dbWalletStorage.loadWallet("anna");
   const g = AC.createActionCode(wallet, { scope: "global", type: "d", amount: "7", label: "" });
-  const edited = AC.editActionCode(g.wallet, g.code.id, { type: "d", amount: "250", label: "" });
+  // An edit over the limit is refused, not clamped (E10/H4.2).
+  assert.match(AC.editActionCode(g.wallet, g.code.id, { type: "d", amount: "250", label: "" }).error, /99/);
+  const edited = AC.editActionCode(g.wallet, g.code.id, { type: "g", amount: "100", label: "" });
   assert.equal(edited.code.amount, 100);
-  assert.equal(edited.code.label, "Drink +100");
+  assert.equal(edited.code.label, "Guthaben +100");
   const url = AC.buildActionUrl(edited.wallet, { scope: "global", type: "d", amount: "junk" }, "");
   assert.equal(AC.decodeGlobalActionHash(url.slice(1)).n, 1);
 });

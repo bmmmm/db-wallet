@@ -615,8 +615,18 @@
         return { handled: true, applied: false, reason: "invalid" };
       }
 
-      const { type, amount, label: payloadLabel } =
-        actionApi.globalPayloadAction(payload);
+      const action = actionApi.globalPayloadAction(payload);
+      if (!action) {
+        // Decodes, but over the code limit (E10/H4.2: 100 drinks).
+        const why =
+          typeof actionApi.codeAmountError === "function"
+            ? actionApi.codeAmountError("global", payload.t, payload.n)
+            : "";
+        helpers.notify(why ? `${why} Nichts gebucht.` : INVALID_GLOBAL_CODE, { kind: "error" });
+        replaceHashSilently(userId);
+        return { handled: true, applied: false, reason: "invalid" };
+      }
+      const { type, amount, label: payloadLabel } = action;
 
       // Confirm before applying: a global ('acg:') QR books onto the wallet with
       // no key/auth check, so make the inflation explicit instead of silently

@@ -142,7 +142,7 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   cut at a block boundary imported silently; exports from before 2026-06-21 need a
   fresh export or the JSON backup). `gc`
   carries `globalActionCodes` with an empty key field — global codes have no key
-  (`normalizeGlobalActionCodes`: scope "global", no key, amount 1..100); decode drops
+  (`normalizeGlobalActionCodes`: scope "global", no key, stored amount 1..100); decode drops
   the random key that pre-2026-11 exports wrote there, so old exports still import.
   `dc` carries `deletedActionCodes` (`id → ts`). A version bump of a block an old
   decoder knows makes it stop there too: tombstones (`xt` v2 since P5.5: minute
@@ -209,10 +209,16 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   A booking's notice offers "Rückgängig" for exactly that booking (`undoBooking`,
   root id), not "the last one" — another tab may have booked in between. A save
   failure caused by a reset elsewhere goes through `storage.notifyWalletReplaced`,
-  never "Speicher voll". Booking limits (E5, `dbWalletActions.LIMITS`): at most 99
-  drinks per booking (confirm from 20), credit at most 999, edits the same — refused,
-  not clamped. Every amount input takes whole positive numbers only (`parseCount`;
-  the booking field too since H5.1: "2.5", "1e2", "0", "" → "Ungültige Menge."). The first "Teilen" on a device shows the bearer-link hint and shares
+  never "Speicher voll". Booking limits (E5, `dbWalletHelpers.BOOKING_LIMITS`, also
+  `dbWalletActions.LIMITS`): at most 99 drinks per booking (confirm from 20), credit
+  at most 999, edits the same — refused, not clamped. Action codes too (E10/H4.2,
+  `codeAmountError`/`codeAmountMax`): create and edit refuse more (a global credit
+  code keeps 100, a global drink code 99), the panel form asks from 20 drinks, and a
+  code stored or imported over the limit stays as it is but books nothing (`ac:`) or
+  is refused (`acg:` 100 drinks) until edited; `normalizeAmount` keeps its 1e9
+  ceiling. Every amount input takes whole positive numbers only
+  (`helpers.parseCount`; the booking field too since H5.1: "2.5", "1e2", "0", "" →
+  "Ungültige Menge."). The first "Teilen" on a device shows the bearer-link hint and shares
   only from its button (`localStorage` flag `db-wallet.share-hint-seen`).
 - **Questions go to the shared dialog, not `confirm()`/`prompt()`** —
   `dbWalletHelpers.confirmDialog(text, {okLabel, danger, extra})` shows

@@ -12,7 +12,8 @@
     typeof helpers.loadQrLibrary !== "function" ||
     typeof helpers.downloadBlob !== "function" ||
     !api ||
-    typeof api.createActionCode !== "function"
+    typeof api.createActionCode !== "function" ||
+    typeof api.codeAmountError !== "function"
   ) {
     return;
   }
@@ -20,7 +21,8 @@
     normalizeAmount,
     normalizeType,
     normalizeScope,
-    clampGlobalAmount,
+    codeAmountMax,
+    codeAmountError,
     defaultLabelForType,
     amountPromptForType,
     ensureWalletActionCodes,
@@ -30,7 +32,6 @@
     buildActionUrl,
     HARD_LIMIT,
     SOFT_LIMIT,
-    GLOBAL_ACTION_MAX_AMOUNT,
   } = api;
 
   function renderQrToCanvas(canvas, url) {
@@ -57,8 +58,37 @@
   // change to save).
   function commit(ctx, result) {
     if (!result) return "none";
+    if (result.error) {
+      helpers.notify(result.error, { kind: "error" });
+      return "failed";
+    }
     if (result.trimmedCount > 0) ctx.showTrimNotice = true;
     return ctx.persistWallet(result.wallet) === false ? "failed" : "saved";
+  }
+
+  // E10/H4.2: refuses an amount the code may not book (focus on the field,
+  // the message in the status line) and asks once from 20 drinks — only when
+  // the amount is new (`unchanged` skips it, e.g. a label edit). true/false
+  // right away, a Promise of it only while the question is open — a save
+  // without a question stays synchronous.
+  function checkCodeAmount(form, unchanged) {
+    const { scope, type, amountInput } = form;
+    const error = codeAmountError(scope, type, amountInput.value);
+    if (error) {
+      if (typeof amountInput.focus === "function") amountInput.focus();
+      helpers.notify(error, { kind: "error" });
+      return false;
+    }
+    const n = helpers.parseCount(amountInput.value);
+    if (type !== "d" || n < helpers.BOOKING_LIMITS.drinkConfirmFrom || unchanged(n)) {
+      return true;
+    }
+    return Promise.resolve(
+      helpers.confirmDialog(
+        `Action Code mit ${n} Getränken auf einmal speichern? Jeder Scan bucht ${n} Getränke.`,
+        { okLabel: "Speichern" },
+      ),
+    ).then((ok) => !!ok);
   }
 
   // Generic two-button toggle backing both the type toggle (Drink/Credit) and
@@ -177,6 +207,7 @@
       if (config.onTypeChange) config.onTypeChange(nextType);
       if (config.autoLabel) updateDefaults(nextType);
       amountText.textContent = amountPromptForType(nextType);
+      updateAmountLimit();
     });
 
     function updateDefaults(nextType) {
@@ -188,17 +219,10 @@
       autoLabel = nextDefault;
     }
 
+    // The field's max follows scope and type (E10/H4.2); a typed value over
+    // it stays as typed — Speichern refuses it with a message.
     function updateAmountLimit() {
-      const scope = scopeToggle.getScope();
-      if (scope === "global") {
-        amountInput.max = String(GLOBAL_ACTION_MAX_AMOUNT);
-        const normalized = clampGlobalAmount(amountInput.value);
-        if (normalized !== null) {
-          amountInput.value = String(normalized);
-        }
-      } else {
-        amountInput.removeAttribute("max");
-      }
+      amountInput.max = String(codeAmountMax(scopeToggle.getScope(), typeToggle.getType()));
     }
 
     amountInput.addEventListener("input", () => {
@@ -218,7 +242,15 @@
     btnSave.type = "button";
     btnSave.textContent = "Speichern";
     btnSave.addEventListener("click", () => {
-      config.onSave({ scopeToggle, typeToggle, amountInput, labelInput });
+      const save = (ok) => {
+        if (ok) config.onSave({ scopeToggle, typeToggle, amountInput, labelInput });
+      };
+      const verdict = checkCodeAmount(
+        { scope: scopeToggle.getScope(), type: typeToggle.getType(), amountInput },
+        config.amountUnchanged || (() => false),
+      );
+      if (verdict && typeof verdict.then === "function") verdict.then(save);
+      else save(verdict);
     });
 
     const btnCancel = document.createElement("button");
@@ -290,6 +322,8 @@
       amount: initialAmount,
       label: initialLabel,
       autoLabel: false,
+      // A drink code that keeps its amount (a label edit) is not asked again.
+      amountUnchanged: (n) => code.type === "d" && n === code.amount,
       onSave: ({ scopeToggle, typeToggle, amountInput, labelInput }) => {
         const walletNow = ctx.getWallet();
         if (!walletNow) return;

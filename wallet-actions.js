@@ -4,7 +4,7 @@
   const summaryApi = window.dbWalletSummary || null;
   if (!helpers || !storage || !summaryApi) return;
 
-  const { randomWalletId, MAX_EVENT_AMOUNT } = helpers;
+  const { randomWalletId, MAX_EVENT_AMOUNT, parseCount } = helpers;
   const {
     saveWallet,
     newEvent,
@@ -15,8 +15,8 @@
   } = storage;
   const { dateStrFromTimestamp } = summaryApi;
 
-  // E5: limits of one booking (wallet.html's amount field has max="99").
-  const LIMITS = Object.freeze({ drinkMax: 99, creditMax: 999, drinkConfirmFrom: 20 });
+  // E5: limits of one booking (wallet-helpers.js, shared with the action codes).
+  const LIMITS = helpers.BOOKING_LIMITS;
   const OTHER_WALLET_OPEN = "Inzwischen ist ein anderes Wallet offen — nichts geändert.";
   const SAVE_FAILED_MESSAGE =
     "Speichern fehlgeschlagen — Aktion verworfen (Speicher voll oder blockiert).";
@@ -92,14 +92,6 @@
   // otherwise. Returns their result, or a promise of it.
   function askThen(ctx, message, opts, run, onNo) {
     return helpers.whenConfirmed(ctx.dialogConfirm(message, opts), run, onNo);
-  }
-
-  // A whole positive number typed into a form field ("" or "2.5" are not).
-  function parseCount(value) {
-    const s = String(value == null ? "" : value).trim();
-    if (!/^\d+$/.test(s)) return NaN;
-    const n = parseInt(s, 10);
-    return n > 0 ? n : NaN;
   }
 
   // How many drinks removing the entry `rootId` re-opens (> 0 only for a pay):
