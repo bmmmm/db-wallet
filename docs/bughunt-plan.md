@@ -73,6 +73,7 @@ Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 - [x] H5.4 Raw-Ansicht nach Gerätewahl, Sync und Export
 - [x] H5.5 Import-Suffix normalisieren
 - [x] H5.6 Vollständig prozent-kodierter Link
+- [x] H6.1 Gespeicherter Wert, der kein Objekt ist
 
 ## Arbeitsregeln
 
@@ -511,6 +512,18 @@ Umsetzung: das Suffix durch `normalizeUserId` schicken. Abnahme in
 aber nicht. Ein mit `encodeURIComponent` weitergereichter Link (`…%23i2%3A…`) gilt als
 „Kein db-wallet-Link“ (`shell/paste-encoded.js`). Umsetzung: den Rest im `%23`-Zweig
 dekodieren. Abnahme in `tests/p4-5-start-page.test.js`.
+
+## Phase 6: Aus „Offen geblieben“ (zweite Runde, 2026-12-09)
+
+Bestätigte Punkte aus § Offen geblieben, je mit rotem Test. Sie fahren mit Phase 5.
+
+### H6.1 Gespeicherter Wert, der kein Objekt ist
+
+Steht unter `db-wallet:<name>` gültiges JSON, das kein Objekt ist, warf `loadWallet`
+bei `5`, `"x"` oder `true` (die Seite bootete nicht). Ein Array lud, aber eine Buchung
+meldete Erfolg und ging in `JSON.stringify` verloren. Jetzt zählt so ein Wert wie
+unlesbares JSON: ein leeres Wallet, die nächste Buchung schreibt ein gültiges.
+Abnahme in `tests/p1-1-normalize.test.js`.
 
 ---
 

@@ -582,7 +582,11 @@
       unsavedWalletIds.set(fresh, []);
       return fresh;
     }
-    const obj = hasParsedOverride ? parsedOverride : safeParse(raw) || {};
+    // A stored value that is no wallet object ("5", "true", an array) counts
+    // like unreadable JSON: an empty wallet. A number made the code below
+    // throw, and an array lost every booking in JSON.stringify (H6.1).
+    const parsed = hasParsedOverride ? parsedOverride : safeParse(raw);
+    const obj = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
     if (!Array.isArray(obj.events)) obj.events = [];
     if (!Array.isArray(obj.actionCodes)) obj.actionCodes = [];
     if (!Array.isArray(obj.devices)) obj.devices = [];

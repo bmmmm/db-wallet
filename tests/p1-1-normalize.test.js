@@ -218,3 +218,21 @@ test("the import's conflict suffix is a normalized name part", () => {
   assert.notEqual(uid, "anna");
   assert.match(uid, /^anna-/);
 });
+
+// H6.1 (from "Offen geblieben"): a stored value that is no wallet object.
+// "5", '"x"' and "true" made loadWallet throw (the page did not boot); "[1,2]"
+// loaded, and a booking reported success while JSON.stringify of the array
+// dropped it. Such a value counts like unreadable JSON: an empty wallet.
+test("a stored value that is no object loads as an empty wallet; a booking sticks", () => {
+  const { makeStorage } = require("./harness");
+  for (const raw of ["5", '"x"', "true", "[1,2]"]) {
+    const storage = makeStorage();
+    storage.setItem("db-wallet:num", raw);
+    const w = makeEnv({ storage, deviceKey: "devA" });
+    const S = w.dbWalletStorage;
+    const x = S.loadWallet("num");
+    assert.equal(x.events.length, 0, raw);
+    assert.equal(S.appendEvents(x, [S.newEvent(x, "d", 1)]), true, raw);
+    assert.equal(S.loadWallet("num").events.length, 1, `${raw}: the booking was saved`);
+  }
+});
