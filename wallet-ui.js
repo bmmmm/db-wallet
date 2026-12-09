@@ -584,6 +584,11 @@
     // the save error), reported, and the hash back to the wallet.
     function handleGlobalActionHash(hash) {
       if (isDuplicateGlobalActionHash(hash)) {
+        // A second tap within the window: booked once, and the code leaves
+        // the address bar here too (H3.3) — left there, the same link would
+        // fire no hashchange any more and a reload would ask again.
+        helpers.notify("Dieser Code wurde gerade schon angewendet.");
+        replaceHashSilently(userId);
         return { handled: true, applied: false, reason: "duplicate" };
       }
       const actionApi = window.dbWalletActionCodes || null;
@@ -637,6 +642,7 @@
             { kind: "error" },
           );
         }
+        replaceHashSilently(userId);
         return { handled: true, applied: false, reason: "save-failed" };
       }
       invalidateCaches();

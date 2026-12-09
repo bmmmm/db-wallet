@@ -59,7 +59,7 @@ Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 - [x] H2.6 Reset übernimmt den Zähler aus dem gespeicherten Stand
 - [x] H3.1 Wallet-Wechsel setzt die Seite zurück
 - [x] H3.2 Export verwirft einen überholten Aufbau
-- [ ] H3.3 `acg:`-Hash wird in jedem Zweig entfernt
+- [x] H3.3 `acg:`-Hash wird in jedem Zweig entfernt
 - [ ] H3.4 Action-Code-Panel bei Speicherfehler
 - [ ] H3.5 Undo-Rückfrage nur nach einer echten Löschung
 - [ ] H3.6 Bearbeiten von Datum und Menge prüft die Bezahlgrenze
