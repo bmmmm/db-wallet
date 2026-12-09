@@ -436,15 +436,31 @@ Rückfrage, ein Guthaben-Code 5000. Ein `acg:` mit 100 Getränken bucht 100
 (`action-codes.js:38`, `act/r2-limits.js`). Ein Tippfehler im Formular reicht dafür.
 Nebenbefund: `"1e9"` im Formular wird still zu 1.
 
-**Umsetzung.** Nach Entscheidung E10. Empfohlen: Die Formulare lehnen Beträge über
-`dbWalletActions.LIMITS` ab. `acg:` mit Typ Trinken gilt bis 99. Ein gespeicherter Code
-über dem Limit wird beim Einlösen abgelehnt, mit dem Hinweis, ihn zu bearbeiten.
-`tests/p1-1-normalize.test.js:106-109` schreibt heute den Deckel 1e9 für
-`normalizeAmount` fest und zieht mit.
+**Umsetzung (E10).** Eine Regel für alle Limits: Ein Action Code bucht nie mehr, als
+eine Buchung von Hand erlaubt (`LIMITS`: 99 Getränke, 999 Guthaben). Gespeichertes
+bleibt unangetastet.
 
-**Abnahme.** `createActionCode` mit Trinken 500 wird abgelehnt, `bookActionCode` auf
-einem gespeicherten Code mit 500 bucht nichts, `globalPayloadAction({t:"d", n:100})`
-liefert `null`.
+1. Anlegen und Bearbeiten (Formulare, `createActionCode`/`editActionCode`): Trinken 1
+   bis 99, Guthaben 1 bis 999. Alles andere wird mit einer Meldung abgelehnt, nichts
+   still korrigiert (heute wird aus „1e9“ eine 1). Ab 20 Getränken fragt das Formular
+   einmal nach (`drinkConfirmFrom`, gemeinsamer Dialog), nur bei Typ Trinken.
+2. Einlösen (`bookActionCode`): Ein gespeicherter Code über dem Limit bucht nichts und
+   meldet, dass er bearbeitet werden muss. Keine Rückfrage beim Scannen.
+3. Globale Codes: Trinken bis 99 statt 100 (`globalPayloadAction({t:"d", n:100})` →
+   `null`, das Formular lehnt 100 ab). Guthaben bleibt bei höchstens 100.
+4. Nichts rückwirkend: kein Kürzen, kein Löschen in `normalizeActionCodes`, im Abgleich
+   oder im Import. Ein gespeicherter oder importierter Code über dem Limit bleibt, wie
+   er ist. Events bleiben bis `MAX_EVENT_AMOUNT` gültig. Abweichend vom ersten
+   Vorschlag bleiben der Deckel 1e9 in `normalizeAmount` und
+   `tests/p1-1-normalize.test.js:106-109` bestehen; die Prüfung sitzt an den Eingaben.
+
+Die Limits bekommen eine Quelle, die vor `action-codes.js` lädt.
+
+**Abnahme.** `createActionCode`/`editActionCode` mit Trinken 500 oder „1e9“ wird
+abgelehnt, das Formular fragt ab 20 Getränken nach, `bookActionCode` auf einem
+gespeicherten Code mit 500 bucht nichts und nennt das Bearbeiten,
+`globalPayloadAction({t:"d", n:100})` liefert `null`, ein importierter Code mit 500
+bleibt gespeichert.
 
 ### H4.3 Löschliste: herausgefallene Codes bleiben gelöscht
 
@@ -454,15 +470,19 @@ Umwandlungen ist ein alter Eintrag verdrängt. Der Import einer alten Kopie brin
 Code dann samt Schlüssel zurück, und der gedruckte QR bucht wieder
 (`act/r6-deleted-cap.js`).
 
-**Umsetzung.** Nach Entscheidung E11. Empfohlen: beim Kürzen ein Wasserzeichen
-mitführen (der jüngste verdrängte Zeitpunkt). Import und Abgleich nehmen keinen fremden
-Code mit `createdAt` bis zu diesem Zeitpunkt auf. Das Wasserzeichen muss im Export
-mitreisen, im JSON als Feld, im Codec als neuer Block vor `ck`. Für Codec-Blöcke gilt
-der Gotcha „order-sensitive“. Den Deckel anzuheben hilft nicht, die Liste zählt gegen
-die QR-Größe.
+**Umsetzung (E11): lokal alles merken, nur im QR kürzen.** Das Wasserzeichen entfällt:
+Es hätte auch einen echten Code ausgesperrt, den ein anderes Gerät vor dem Zeitpunkt
+angelegt und nie synchronisiert hat. Stattdessen gilt die Grenze von 50 nur noch für
+den `dc`-Block des Codecs (die 50 neuesten, Format unverändert). Lokal
+(`wallet.deletedActionCodes`, Abgleich in `saveWallet`, Vereinigung beim Import)
+bleiben bis zu 1000 Einträge, die neuesten zuerst; die 1000 sind nur eine Obergrenze
+gegen präparierte Importe. Das JSON-Backup schreibt die ganze Liste. Rest: Ein Gerät,
+das zwischen zwei QR-Synchronisierungen mehr als 50 Löschungen verpasst, behält die
+älteren Codes, bis ein JSON-Backup sie nachbringt (README).
 
-**Abnahme.** `tests/o4-deleted-codes-export.test.js`: Nach 51 Löschungen bringt der
-Import der alten Kopie den ersten Code nicht zurück.
+**Abnahme.** Nach 51 Löschungen auf einem Gerät bringt der Import der alten Kopie (QR-Link
+und JSON) den ersten Code nicht zurück. Ein `dc`-Block hat nie mehr als 50 Einträge. Der
+Export eines Wallets mit höchstens 50 Löschungen bleibt Byte für Byte gleich.
 
 ## Phase 5: Randfälle (mit dem nächsten Release)
 
@@ -546,15 +566,22 @@ Die Zählung setzt E1 bis E7 aus `improvement-plan.md` fort.
 | E8 | Soll ein Import den Schlüssel eines Codes übernehmen, wenn die fremde Fassung neuer ist? (H4.1) | Ja. Sonst bleibt der alte QR auf jedem Zweitgerät gültig und bucht dort die neuen Werte. |
 | E9 | Codec-2-Payload ohne `ck` ablehnen oder mit Warnung importieren? (H2.4) | Ablehnen. Betroffen sind nur Exporte aus Apps von vor dem 2026-06-21, der JSON-Weg bleibt. |
 | E10 | Gelten die Buchungslimits auch für Action Codes, und was passiert mit vorhandenen Codes darüber? (H4.2) | Ja: Formulare lehnen ab, `acg:` Trinken bis 99, vorhandene Codes über dem Limit werden beim Einlösen abgelehnt. Gedruckte `acg:` mit 100 Getränken werden damit ungültig. |
-| E11 | Lohnt ein neuer Codec-Block für das Wasserzeichen der Löschliste? (H4.3) | Erst zusammen mit der nächsten Codec-Änderung. Bis dahin die Grenze von 50 im README nennen. |
+| E11 | Lohnt ein neuer Codec-Block für das Wasserzeichen der Löschliste? (H4.3) | Erst zusammen mit der nächsten Codec-Änderung. Bis dahin die Grenze von 50 im README nennen. (Überholt, siehe unten.) |
 
 **Entschieden (Nutzer, 2026-12-09):**
 
 - **E8: Ja.** Ist die fremde Fassung eines Codes neuer (`remoteUpdated > localUpdated`,
   strikt wie bisher), übernimmt der Import auch den Schlüssel. H4.1 ist frei.
 - **E9: Ablehnen.** Ein Codec-2-Payload ohne `ck` wird abgelehnt. H2.4 wie oben.
-- **E10 und E11:** noch offen. H4.2 und H4.3 warten. Zu E11 zeichnet sich ab, dass die
-  Wasserzeichen-Lösung entfällt.
+- **E10: Eine Regel für alle Limits.** Ein Action Code bucht nie mehr, als eine Buchung
+  von Hand erlaubt (99 Getränke, 999 Guthaben; global Trinken bis 99, Guthaben bis
+  100). Geprüft wird beim Anlegen, Bearbeiten und Einlösen; Gespeichertes und
+  Importiertes bleibt unangetastet, der Deckel 1e9 in `normalizeAmount` bleibt. Details
+  in H4.2.
+- **E11: Lokal alles merken, nur im QR kürzen.** Kein Wasserzeichen, kein neuer Block.
+  Die 50 gelten nur für den `dc`-Block, lokal und im JSON bis 1000. Details in H4.3.
+
+Damit sind alle vier Entscheidungen da, Phase 4 ist frei.
 
 ## Geprüft, ohne Befund
 
