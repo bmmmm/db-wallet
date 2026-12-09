@@ -351,6 +351,11 @@ test("hashFromPastedLink: only the part after '#' counts", async () => {
   assert.equal(hashFromPastedLink("  #ac:xyz \n"), "ac:xyz");
   assert.equal(hashFromPastedLink("i2:AbC\nd-1"), "i2:AbCd-1", "a wrapped link joins up");
   assert.equal(hashFromPastedLink("https://x.example/wallet.html%23acg:q"), "acg:q");
+  // H5.6: a link passed on through encodeURIComponent ("#" and ":" encoded).
+  const link = "https://x.example/db-wallet/wallet.html#i2:H4sIAAAA";
+  assert.equal(hashFromPastedLink(encodeURIComponent(link)), "i2:H4sIAAAA");
+  assert.equal(hashFromPastedLink("https://x.example/wallet.html%23ac%3Axyz"), "ac:xyz");
+  assert.equal(hashFromPastedLink("https://x.example/wallet.html%23i2%3A%E0%A4"), "i2%3A%E0%A4", "no valid encoding: as pasted");
   assert.equal(hashFromPastedLink(""), "");
 });
 

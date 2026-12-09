@@ -387,14 +387,19 @@
   function hashFromPastedLink(text) {
     const s = String(text || "").replace(/\s+/g, "");
     if (!s) return "";
-    let i = s.indexOf("#");
-    let skip = 1;
-    if (i < 0) {
-      // Some apps hand the link on with the "#" percent-encoded.
-      i = s.toLowerCase().indexOf("%23");
-      skip = 3;
+    const i = s.indexOf("#");
+    if (i >= 0) return s.slice(i + 1);
+    // Some apps hand the link on with the "#" percent-encoded, often the
+    // whole link (encodeURIComponent: "%23i2%3A…"), so the rest is decoded
+    // too (H5.6). A broken encoding stays as pasted.
+    const j = s.toLowerCase().indexOf("%23");
+    if (j < 0) return s;
+    const rest = s.slice(j + 3);
+    try {
+      return decodeURIComponent(rest);
+    } catch (e) {
+      return rest;
     }
-    return i >= 0 ? s.slice(i + skip) : s;
   }
 
   function openPastedLink(text) {

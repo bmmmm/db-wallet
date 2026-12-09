@@ -267,7 +267,7 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   name like "theme" maps to `user-theme` for good, `ensureNonReservedUserId`, H5.2);
   `normalizeUserId` spells out ä/ö/ü/ß and strips other accents, everywhere
   (imports too). "Link einfügen" (`hashFromPastedLink` in `index-ui.js`) takes only
-  the part after `#`/`%23` and hands import/`ac:`/`acg:` hashes to `wallet.html`;
+  the part after `#`/`%23` (after `%23` percent-decoded, H5.6) and hands import/`ac:`/`acg:` hashes to `wallet.html`;
   a bare name opens only an existing wallet (the data is not in it). Backups
   use `storage.walletBackupData` + `walletBackupFileName` + `helpers.downloadJson`
   — the same JSON as `wallet.html`'s export.
