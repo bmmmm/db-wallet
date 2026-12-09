@@ -193,7 +193,7 @@
       );
       return false;
     }
-    window.location.href = "preview.html#" + token;
+    window.location.href = helpers.pageHref("preview.html", token);
     return true;
   }
 

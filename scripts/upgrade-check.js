@@ -58,7 +58,7 @@ function resolveRef(ref) {
 
 const shortSha = (sha) => git(["rev-parse", "--short", sha]).toString().trim();
 
-const cell = (v) => String(v == null ? "" : v).replace(/\r?\n/g, " ").replace(/\|/g, "\\|");
+const cell = (v) => String(v == null ? "" : v).replace(/\r?\n/g, " ").replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 
 async function main() {
   const { ref, newRoot: newRootArg } = parseArgs(process.argv.slice(2));

@@ -164,7 +164,7 @@
   }
 
   function openUser(userId) {
-    window.location.href = "wallet.html#" + userId;
+    window.location.href = helpers.pageHref("wallet.html", userId);
   }
 
   // A card's "Öffnen": the list may be out of date (deleted in another tab,
@@ -340,7 +340,7 @@
       return false;
     }
 
-    window.location.href = "wallet.html" + window.location.hash;
+    window.location.href = helpers.pageHref("wallet.html", window.location.hash);
     return true;
   }
 
@@ -409,7 +409,7 @@
     }
     const route = classifyHashValue(hash);
     if (route.kind === "import" || route.kind === "localAction" || route.kind === "globalAction") {
-      window.location.href = "wallet.html#" + hash;
+      window.location.href = helpers.pageHref("wallet.html", hash);
       return { ok: true };
     }
     if (route.kind === "user") {
@@ -503,7 +503,7 @@
         applyImportedTheme(remote);
 
         renderExistingUsers();
-        window.location.href = "wallet.html#" + userId;
+        window.location.href = helpers.pageHref("wallet.html", userId);
       } catch (err) {
         helpers.notify(
           "Import fehlgeschlagen: " + (err && err.message ? err.message : err),

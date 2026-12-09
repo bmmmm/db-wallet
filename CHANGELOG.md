@@ -39,6 +39,9 @@ Die Daten bleiben, wie sie waren; ein paar Regeln werden strenger.
 - **Zurücksetzen** vergibt keine Event-ID doppelt; Edits ordnen sich auf jedem Gerät
   gleich, auch nach einer v1-Migration; ein Zeitstempel jenseits des gültigen
   Bereichs wird begrenzt.
+- **Zufall und Links gehärtet:** Alle Zufallswerte (Namen, Code-Keys, IDs) kommen
+  aus `crypto.getRandomValues`, ohne Verzerrung; Sprünge zu einer anderen Seite
+  setzen den Hash über `URL` statt per Verkettung (CodeQL-Warnungen vom 2026-12-09).
 - **Kleinere Fälle:** reservierte Namen wie „theme“ landen immer im selben Wallet,
   der eigene Export ist kein Sync-Partner, die Raw-Ansicht folgt jeder Speicherung,
   ein vollständig prozent-kodierter Link wird erkannt, ein kaputter gespeicherter
