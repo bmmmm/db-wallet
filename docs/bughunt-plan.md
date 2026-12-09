@@ -58,7 +58,7 @@ Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 - [x] H2.5 Service Worker löscht nur eigene Caches
 - [x] H2.6 Reset übernimmt den Zähler aus dem gespeicherten Stand
 - [x] H3.1 Wallet-Wechsel setzt die Seite zurück
-- [ ] H3.2 Export verwirft einen überholten Aufbau
+- [x] H3.2 Export verwirft einen überholten Aufbau
 - [ ] H3.3 `acg:`-Hash wird in jedem Zweig entfernt
 - [ ] H3.4 Action-Code-Panel bei Speicherfehler
 - [ ] H3.5 Undo-Rückfrage nur nach einer echten Löschung

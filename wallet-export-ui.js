@@ -135,7 +135,14 @@
     }
   }
 
+  // Counts export builds: clear() and every new build raise it, and a build
+  // whose number is no longer current drops its result (H3.2). It waits for
+  // the QR library and gzip — a booking or a wallet switch meanwhile would
+  // otherwise get the old state drawn (a bearer credential).
+  let exportGen = 0;
+
   function clear() {
+    exportGen += 1;
     if (!refs) return;
     setExportUrl("");
     clearQr();
@@ -285,6 +292,8 @@
 
   async function showQrExport() {
     clearQr();
+    const gen = ++exportGen;
+    const stale = () => gen !== exportGen;
     // qrcodegen.js loads on first use (P5.6). A failed load leaves the
     // library missing; drawExportQr then reports it below.
     try {
@@ -292,12 +301,15 @@
     } catch (e) {
       // handled by the "QR library missing" path
     }
+    if (stale()) return;
     let url = "";
     try {
       url = await buildQrUrl();
+      if (stale()) return;
       renderQrCode(url);
       return;
     } catch (e) {
+      if (stale()) return;
       clearQr();
       console.error("QR export failed", e);
 
