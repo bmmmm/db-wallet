@@ -203,3 +203,18 @@ test("an import with a reserved name keeps apart from a foreign user-<name>", ()
   const same = I.buildImportedWallet({ userId: "theme", walletId: mine.walletId, v: 2, events: [] });
   assert.equal(same.userId, "user-theme", "the same walletId joins it");
 });
+
+// H5.5: the name-conflict suffix comes from the imported walletId, unchecked;
+// "<b>#x" made "anna-<b>#", which no hash can open. It goes through
+// normalizeUserId like every other name.
+test("the import's conflict suffix is a normalized name part", () => {
+  const w = makeEnv({ deviceKey: "devB" });
+  const S = w.dbWalletStorage;
+  const I = w.dbWalletImportV2;
+  assert.equal(S.saveWallet(S.loadWallet("anna")), true);
+  const uid = I.importRemoteWallet({ userId: "anna", walletId: "<b>#x", v: 2, events: [] }, {});
+  assert.equal(typeof uid, "string");
+  assert.equal(w.dbWalletHelpers.normalizeUserId(uid), uid, `"${uid}" is a normalized name`);
+  assert.notEqual(uid, "anna");
+  assert.match(uid, /^anna-/);
+});

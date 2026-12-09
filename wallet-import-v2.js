@@ -1163,8 +1163,11 @@
       } else if (userIdExists(userId)) {
         const existingWalletId = walletIdForUserId(userId);
         if (existingWalletId !== remoteWalletId) {
+          // The walletId is unchecked here: the suffix goes through the
+          // name normalizer like every name ("<b>#x" made "anna-<b>#", H5.5).
           const suffix = remoteWalletId.slice(0, 4).toLowerCase();
-          userId = makeUniqueUserId(`${userId}-${suffix}`);
+          const named = normalizeUserId(`${userId}-${suffix}`).replace(/-+$/, "");
+          userId = makeUniqueUserId(named || userId);
         }
       }
     }

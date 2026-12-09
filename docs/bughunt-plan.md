@@ -71,7 +71,7 @@ Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 - [x] H5.2 Reservierte Namen fest abbilden
 - [x] H5.3 Kein Sync-Partner aus dem eigenen Export
 - [x] H5.4 Raw-Ansicht nach Gerätewahl, Sync und Export
-- [ ] H5.5 Import-Suffix normalisieren
+- [x] H5.5 Import-Suffix normalisieren
 - [ ] H5.6 Vollständig prozent-kodierter Link
 
 ## Arbeitsregeln
