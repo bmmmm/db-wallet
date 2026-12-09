@@ -1,4 +1,4 @@
-const VERSION = "db-wallet-v2-2026-11-25a";
+const VERSION = "db-wallet-v2-2026-12-09a";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -77,10 +77,16 @@ self.addEventListener("install", (event) => {
   );
 });
 
+// Deletes only this app's old caches: the origin (bmmmm.github.io) is shared
+// by every Pages project of the account, and their offline caches are theirs.
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))),
+      Promise.all(
+        keys
+          .filter((k) => k.startsWith("db-wallet-") && k !== VERSION)
+          .map((k) => caches.delete(k)),
+      ),
     ).then(() => self.clients.claim()),
   );
 });

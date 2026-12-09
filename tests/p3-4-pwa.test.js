@@ -348,6 +348,16 @@ test("activate deletes old caches, keeps the current one, claims clients", async
   assert.equal(sw.state.claim, 1);
 });
 
+// H2.5: the origin (bmmmm.github.io) is shared by every Pages project of the
+// account — activate must leave their caches alone.
+test("activate leaves the caches of other apps on the origin alone", async () => {
+  const sw = await installed();
+  await sw.caches.api.open("other-app-v1");
+  await sw.caches.api.open("db-wallet-v2-old");
+  await sw.activate();
+  assert.deepEqual(Array.from(sw.caches.stores.keys()).sort(), ["other-app-v1", sw.VERSION].sort());
+});
+
 test("non-GET and foreign-origin requests are left alone", async () => {
   const sw = await installed();
   const post = await sw.dispatchFetch(new FakeRequest(BASE + "wallet.html", { method: "POST" }));
