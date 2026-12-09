@@ -152,7 +152,10 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   `saveWallet` reconciles with the persisted state: colliding same-id events from a
   second tab are re-minted (no silent drop) — only on this device's own `deviceKey`;
   on a foreign id the persisted copy wins — and actionCodes/globalActionCodes/devices
-  are merged field-wise. Every event passes through `normalizeEvent` (loadWallet,
+  are merged field-wise, the newer copy winning (a code by `updatedAt`, a tie
+  stays local; a device by `lastSeenAt`), so a stale tab
+  can't revert a key rotation (H2.2). `wallet.html` also reloads on a `pageshow`
+  from the bfcache. Every event passes through `normalizeEvent` (loadWallet,
   both sides of the saveWallet compare, import with a field whitelist); the amount
   ceiling is `dbWalletHelpers.MAX_EVENT_AMOUNT` (1e9), enforced at every input. `undoLastEvent` returns the tombstone, `null` (nothing to
   undo), or `{status:"failed"}` (save failure). A v1 wallet (`v < 2` or any

@@ -806,13 +806,21 @@
     // change, reload from storage and re-render. saveWallet already union-merges
     // on write, so this is purely for UI freshness (the storage event never
     // fires in the tab that wrote it, so there is no feedback loop).
-    window.addEventListener("storage", (e) => {
-      if (!e || e.key !== helpers.STORAGE_PREFIX + userId) return;
+    function reloadFromStorage() {
       const reloaded = loadWallet(userId);
       if (reloaded) {
         wallet = reloaded;
         handleWalletReloaded();
       }
+    }
+    window.addEventListener("storage", (e) => {
+      if (!e || e.key !== helpers.STORAGE_PREFIX + userId) return;
+      reloadFromStorage();
+    });
+    // A page restored from the back/forward cache missed every storage event
+    // while it was frozen (H2.2): read the wallet again.
+    window.addEventListener("pageshow", (e) => {
+      if (e && e.persisted) reloadFromStorage();
     });
 
     const actionsApi = window.dbWalletActions || null;

@@ -106,3 +106,17 @@ test("a wallet switch closes an open edit form without a notice", async () => {
   assert.equal(card(body, "Runde"), null);
   assert.doesNotMatch(status(w).text, /gelöscht/);
 });
+
+// H2.2: a page restored from the back/forward cache missed every storage
+// event while it was frozen — pageshow with `persisted` reloads the wallet.
+test("a page restored from the bfcache reloads the wallet (pageshow)", async () => {
+  const { w, tab2, body } = await twoTabs();
+  const before = urlOf(card(body, "Runde"));
+  const id = w.dbWalletStorage.loadWallet("max").actionCodes[0].id;
+  changeInTab2(tab2, (AC, x) => AC.editActionCode(x, id, { type: "d", amount: 3, label: "Runde" }));
+  w._dispatch("pageshow", { persisted: false });
+  assert.equal(urlOf(card(body, "Runde")), before, "a normal pageshow changes nothing");
+  w._dispatch("pageshow", { persisted: true });
+  assert.notEqual(urlOf(card(body, "Runde")), before, "the revoked link is gone");
+  assert.match(card(body, "Runde").textContent, /\+3 Getränke/);
+});

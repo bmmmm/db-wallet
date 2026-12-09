@@ -52,7 +52,7 @@ Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 
 - [x] H1.1 Pages-Deploy nur für Pushes auf `main` des eigenen Repos
 - [x] H2.1 Sequenzen ab 2^40 einheitlich behandeln
-- [ ] H2.2 Abgleich in `saveWallet`: die neuere Fassung gewinnt
+- [x] H2.2 Abgleich in `saveWallet`: die neuere Fassung gewinnt
 - [ ] H2.3 Obergrenze für `ts`
 - [ ] H2.4 Abgeschnittener Codec-2-Link wird abgelehnt (E9)
 - [ ] H2.5 Service Worker löscht nur eigene Caches
@@ -196,6 +196,12 @@ dem Back/Forward-Cache kommt: `wallet-ui.js:809` kennt nur `storage`, kein `page
 - Geräte nicht per Map vereinigen, sondern beide Listen aneinanderhängen und
   `ensureWalletDevices` entscheiden lassen (`lastSeenAt`), wie `mergeWalletDevices`.
 - `pageshow`-Handler in `wallet-ui.js`: bei `e.persisted` das Wallet neu laden.
+
+**Erledigt.** Bei gleichem `updatedAt` gewinnt weiter die lokale Kopie: Ein Edit in
+derselben Millisekunde wie die ersetzte Fassung lässt sich nicht über sie heben,
+`normalizeActionCode` kappt jeden Zeitstempel beim Laden auf „jetzt“. Für einen
+Menschen ist der Fall ausgeschlossen. Der `pageshow`-Test steht in
+`tests/action-codes-panel-sync.test.js`.
 
 **Abnahme.** `tests/core.test.js` neben „action code created in tab A survives a stale
 save in tab B“: A rotiert, B bucht veraltet, gespeichert bleibt K2. Dasselbe für das

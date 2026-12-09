@@ -137,6 +137,62 @@ test("two tabs: action code created in tab A survives a stale save in tab B", ()
   assert.equal(reloaded.actionCodes[0].label, "A");
 });
 
+// H2.2: the reconcile in saveWallet keeps the newer copy of a code or device,
+// not the saving tab's. A stale tab (a missed storage event, the bfcache) must
+// not bring back a rotated key — the revoked QR would book again.
+test("two tabs: a key rotation in tab A survives a stale booking in tab B", () => {
+  const { makeStorage, persisted } = require("./harness");
+  const storage = makeStorage();
+  const a = makeEnv({ storage, deviceKey: "devA" });
+  const b = makeEnv({ storage });
+  const SA = a.dbWalletStorage;
+  const SB = b.dbWalletStorage;
+  const AC = a.dbWalletActionCodes;
+  let wA = SA.loadWallet("dora");
+  SA.saveWallet(wA);
+  // Created a while ago (an edit in the code's own millisecond is a tie,
+  // which the saving tab wins).
+  const created = AC.createActionCode(wA, { scope: "local", type: "d", amount: 1, label: "Bier" }, Date.now() - 60000);
+  wA = created.wallet;
+  SA.saveWallet(wA);
+  const tabB = SB.loadWallet("dora");
+  const rotated = AC.editActionCode(wA, created.code.id, { scope: "local", type: "d", amount: 2, label: "Bier" });
+  SA.saveWallet(rotated.wallet);
+  const newKey = persisted(storage, "dora").actionCodes[0].key;
+  assert.notEqual(newKey, created.code.key);
+  assert.equal(SB.appendEvents(tabB, [SB.newEvent(tabB, "d", 1)]), true);
+  const stored = persisted(storage, "dora");
+  assert.equal(stored.actionCodes[0].key, newKey, "the rotated key stays");
+  assert.equal(stored.actionCodes[0].amount, 2);
+  assert.equal(stored.events.length, 1, "B's booking is saved");
+});
+
+test("two tabs: a device symbol chosen in tab A survives a stale booking in tab B", () => {
+  const { makeStorage, persisted } = require("./harness");
+  const storage = makeStorage();
+  const a = makeEnv({ storage, deviceKey: "devA" });
+  const b = makeEnv({ storage });
+  const SA = a.dbWalletStorage;
+  const SB = b.dbWalletStorage;
+  const wA = SA.loadWallet("dora");
+  SA.touchLocalDevice(wA);
+  SA.saveWallet(wA);
+  const tabB = SB.loadWallet("dora");
+  // The symbol is chosen a moment later than B's copy was seen.
+  const D = a._eval("Date");
+  const realNow = D.now;
+  D.now = () => realNow() + 1000;
+  try {
+    assert.equal(SA.setLocalDeviceSymbol(wA, "M"), true);
+  } finally {
+    D.now = realNow;
+  }
+  SA.saveWallet(wA);
+  assert.equal(SB.appendEvents(tabB, [SB.newEvent(tabB, "d", 1)]), true);
+  assert.equal(SB.getLocalDeviceSymbol(SB.loadWallet("dora")), persisted(storage, "dora").devices[0].symbol);
+  assert.ok(persisted(storage, "dora").devices[0].symbol, "the symbol stays");
+});
+
 test("loading and saving a normal wallet is stable (control case)", () => {
   const w = makeEnv({ deviceKey: "devA" });
   const S = w.dbWalletStorage;

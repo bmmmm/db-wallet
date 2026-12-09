@@ -655,21 +655,27 @@
     );
   }
 
-  // Union two arrays of objects keyed by `keyName`; the local version wins on a
-  // shared key. Used to reconcile action codes / devices with a concurrent tab's
-  // persisted copy instead of clobbering it with our stale in-memory array.
-  function unionArrayByKey(localArr, persistedArr, keyName) {
+  // Union two lists of action codes by id: on a shared id the newer copy wins
+  // (the higher `updatedAt`), a tie stays local (this tab's own edit, saved in
+  // the millisecond of the copy it replaced). Used to reconcile with a
+  // concurrent tab's persisted copy: a stale tab must neither drop a code the
+  // other tab created nor bring back a key it rotated (H2.2) — the revoked QR
+  // would book again.
+  function unionCodesById(localArr, persistedArr) {
     const local = Array.isArray(localArr) ? localArr : [];
     const persisted = Array.isArray(persistedArr) ? persistedArr : [];
     if (!persisted.length) return local;
+    const stamp = (c) => (c && typeof c.updatedAt === "number" ? c.updatedAt : 0);
     const byKey = new Map();
     for (const item of persisted) {
-      const k = item && typeof item[keyName] === "string" ? item[keyName] : null;
+      const k = item && typeof item.id === "string" ? item.id : null;
       if (k) byKey.set(k, item);
     }
     for (const item of local) {
-      const k = item && typeof item[keyName] === "string" ? item[keyName] : null;
-      if (k) byKey.set(k, item);
+      const k = item && typeof item.id === "string" ? item.id : null;
+      if (!k) continue;
+      const other = byKey.get(k);
+      if (!other || stamp(item) >= stamp(other)) byKey.set(k, item);
     }
     return Array.from(byKey.values());
   }
@@ -693,25 +699,20 @@
       );
     }
     if (Array.isArray(persisted.actionCodes)) {
-      wallet.actionCodes = unionArrayByKey(
-        wallet.actionCodes,
-        persisted.actionCodes,
-        "id",
-      );
+      wallet.actionCodes = unionCodesById(wallet.actionCodes, persisted.actionCodes);
     }
     if (Array.isArray(persisted.globalActionCodes)) {
-      wallet.globalActionCodes = unionArrayByKey(
+      wallet.globalActionCodes = unionCodesById(
         wallet.globalActionCodes,
         persisted.globalActionCodes,
-        "id",
       );
     }
-    if (Array.isArray(persisted.devices)) {
-      wallet.devices = unionArrayByKey(
-        wallet.devices,
-        persisted.devices,
-        "deviceKey",
-      );
+    // Devices like an import (mergeWalletDevices): both lists, and
+    // ensureWalletDevices keeps per device the newer lastSeenAt with its symbol.
+    if (Array.isArray(persisted.devices) && persisted.devices.length) {
+      const local = Array.isArray(wallet.devices) ? wallet.devices : [];
+      wallet.devices = local.concat(persisted.devices);
+      ensureWalletDevices(wallet);
     }
     if (codesApi && typeof codesApi.applyDeletedActionCodes === "function") {
       codesApi.applyDeletedActionCodes(wallet);
