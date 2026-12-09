@@ -120,3 +120,41 @@ test("a page restored from the bfcache reloads the wallet (pageshow)", async () 
   assert.notEqual(urlOf(card(body, "Runde")), before, "the revoked link is gone");
   assert.match(card(body, "Runde").textContent, /\+3 Getränke/);
 });
+
+// H3.4: the panel knows whether its save went through. A failed save keeps
+// the form with what was typed, and the error stays the storage error — not
+// "deleted in another tab" (that only when the save worked and the code is
+// gone).
+function formsIn(body) {
+  return findAll(body, (c) => c.classList && c.classList.contains("action-code-form"));
+}
+
+test("H3.4: a local→global edit whose save fails: storage error, the form stays", async () => {
+  const storage = makeStorage();
+  const w = await bootWalletPage({ hash: "max", storage, seed: seedCode });
+  const body = w.document.getElementById("action-codes-body");
+  button(card(body, "Runde"), "Bearbeiten").click();
+  button(body, "🌍 Global").click();
+  storage.quota = 10;
+  button(body, "Speichern").click();
+  const s = status(w);
+  assert.equal(s.error, true);
+  assert.doesNotMatch(s.text, /gelöscht/);
+  assert.match(s.text, /speichern/i);
+  assert.equal(formsIn(body).length, 1, "the form is still open");
+  assert.deepEqual(plain(w.dbWalletStorage.loadWallet("max").actionCodes.map((c) => c.label)), ["Runde"]);
+});
+
+test("H3.4: a same-scope edit whose save fails keeps the typed amount", async () => {
+  const storage = makeStorage();
+  const w = await bootWalletPage({ hash: "max", storage, seed: seedCode });
+  const body = w.document.getElementById("action-codes-body");
+  button(card(body, "Runde"), "Bearbeiten").click();
+  const amount = findAll(body, (c) => c.tagName === "INPUT" && c.type === "number")[0];
+  amount.value = "4";
+  storage.quota = 10;
+  button(body, "Speichern").click();
+  assert.equal(status(w).error, true);
+  assert.equal(formsIn(body).length, 1, "the form is still open");
+  assert.equal(findAll(body, (c) => c.tagName === "INPUT" && c.type === "number")[0].value, "4");
+});

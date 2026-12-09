@@ -364,9 +364,12 @@
           getWallet: () => wallet,
           // The panel hands over a changed copy (action-codes.js pure
           // functions); adopt it only when it was saved, so a refused save
-          // leaves the shown wallet matching the stored one.
+          // leaves the shown wallet matching the stored one. The result goes
+          // back to the panel (H3.4): saveWallet has said what failed.
           persistWallet: (next) => {
-            if (saveWallet(next)) wallet = next;
+            if (!saveWallet(next)) return false;
+            wallet = next;
+            return true;
           },
           getBaseUrl,
         });

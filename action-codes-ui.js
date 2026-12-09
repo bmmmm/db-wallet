@@ -53,11 +53,12 @@
   }
 
   // Saves the result of a pure code change (action-codes.js) with one save.
+  // Returns "saved", "failed" (saveWallet has shown the error) or "none" (no
+  // change to save).
   function commit(ctx, result) {
-    if (!result) return false;
+    if (!result) return "none";
     if (result.trimmedCount > 0) ctx.showTrimNotice = true;
-    ctx.persistWallet(result.wallet);
-    return true;
+    return ctx.persistWallet(result.wallet) === false ? "failed" : "saved";
   }
 
   // Generic two-button toggle backing both the type toggle (Drink/Credit) and
@@ -263,7 +264,8 @@
           amount: amountInput.value,
           label: labelInput.value,
         });
-        commit(ctx, result);
+        // A failed save keeps the form with what was typed (H3.4).
+        if (commit(ctx, result) === "failed") return;
         ctx.createOpen = false;
         // On the new card (falls back to "Neuer Action Code" without one).
         ctx.pendingFocus = { what: "edit", id: result && result.code ? result.code.id : "" };
@@ -297,8 +299,10 @@
           amount: amountInput.value,
           label: labelInput.value,
         });
+        // A failed save keeps the form with what was typed; saveWallet has
+        // shown the error (H3.4).
+        if (commit(ctx, result) === "failed") return;
         ctx.editingId = "";
-        if (result) commit(ctx, result);
         // Deleted in another tab meanwhile: the save keeps it deleted
         // (wallet.deletedActionCodes), so the edit is gone — say so.
         const kept = result && (!result.code || hasCode(ctx.getWallet(), result.code.id));
@@ -336,7 +340,8 @@
     btnConfirm.addEventListener("click", () => {
       const walletNow = ctx.getWallet();
       if (!walletNow) return;
-      commit(ctx, deleteActionCode(walletNow, code.id));
+      // A failed save keeps the question open (H3.4).
+      if (commit(ctx, deleteActionCode(walletNow, code.id)) === "failed") return;
       ctx.pendingDeleteId = "";
       ctx.pendingFocus = { what: "add" };
       ctx.refresh();
