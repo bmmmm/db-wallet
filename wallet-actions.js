@@ -297,6 +297,17 @@
     // old export can't confuse a new booking with a deleted one.
     storage.ensureDeviceSeq(wallet);
     const seq = Object.assign({}, wallet.seq || {});
+    // Another tab may have booked meanwhile: its ids are in the stored log, not
+    // in this tab's copy (H2.6). Carry the higher counter of both.
+    const stored = storage.loadWallet(wallet.userId);
+    if (stored) {
+      storage.ensureDeviceSeq(stored);
+      for (const [key, value] of Object.entries(stored.seq || {})) {
+        if (typeof value === "number" && Number.isFinite(value) && !(seq[key] >= value)) {
+          seq[key] = value;
+        }
+      }
+    }
     const next = {
       userId: wallet.userId,
       walletId: randomWalletId(),

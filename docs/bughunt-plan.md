@@ -56,7 +56,7 @@ Beim Abarbeiten hier abhaken und pro Paket den Commit notieren.
 - [x] H2.3 Obergrenze für `ts`
 - [ ] H2.4 Abgeschnittener Codec-2-Link wird abgelehnt (E9)
 - [x] H2.5 Service Worker löscht nur eigene Caches
-- [ ] H2.6 Reset übernimmt den Zähler aus dem gespeicherten Stand
+- [x] H2.6 Reset übernimmt den Zähler aus dem gespeicherten Stand
 - [ ] H3.1 Wallet-Wechsel setzt die Seite zurück
 - [ ] H3.2 Export verwirft einen überholten Aufbau
 - [ ] H3.3 `acg:`-Hash wird in jedem Zweig entfernt
