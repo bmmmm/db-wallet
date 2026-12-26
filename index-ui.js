@@ -266,13 +266,13 @@
     // focus. A setTimeout(0) is enough to get the list painted first.
     setTimeout(() => {
       for (const { summaryLine, wallet } of pendingSummaries) {
-        let summary = { total: 0, unpaid: 0, credit: 0 };
         try {
-          summary = computeSummary(wallet);
+          const summary = computeSummary(wallet);
+          summaryLine.textContent = `Getrunken: ${summary.total} · Offen: ${summary.unpaid} · Guthaben: ${summary.credit}`;
         } catch (e) {
-          // ignore
+          console.warn("db-wallet: balance of a listed wallet failed", e);
+          summaryLine.textContent = "Stand konnte nicht berechnet werden.";
         }
-        summaryLine.textContent = `Getrunken: ${summary.total} · Offen: ${summary.unpaid} · Guthaben: ${summary.credit}`;
       }
     }, 0);
   }

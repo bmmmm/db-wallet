@@ -114,3 +114,21 @@ test("Raw-Log shows the stored wallet after a device pick and an export", async 
   await waitFor(() => doc.getElementById("qr-url").value, "qr url");
   assert.deepEqual(raw().devices, stored().devices, "after the export");
 });
+
+test("a broken action-code panel is logged, booking still works", async () => {
+  const warnings = [];
+  const w = await bootWalletPage({
+    hash: "max",
+    seed: seedTwo,
+    beforeBoot: (e) => {
+      e.console = Object.assign({}, console, { warn: (m) => warnings.push(String(m)) });
+      e.dbWalletActionCodesUI.initActionCodesUi = () => {
+        throw new Error("broken");
+      };
+    },
+  });
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /action codes/);
+  w.document.getElementById("btn-drink").click();
+  assert.equal(w.dbWalletStorage.loadWallet("max").events.length, 2);
+});

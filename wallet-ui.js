@@ -375,7 +375,7 @@
         });
       }
     } catch (e) {
-      // ignore
+      console.warn("db-wallet: action codes panel failed to start", e);
     }
 
     // A save that is no booking (device pick, "passt", export): the raw

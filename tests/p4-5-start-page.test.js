@@ -633,6 +633,27 @@ test("storage: walletBackupData is the shape wallet.html exports", () => {
   assert.equal(S.walletBackupFileName("max", "2026-11-17", ""), "db-wallet-max-2026-11-17.json");
 });
 
+test("wallet list: a balance that cannot be computed says so instead of showing 0", async () => {
+  const warnings = [];
+  const w = await bootIndex({
+    storage: seedStorage({ anna: 2, max: 3 }),
+    beforeBoot: (e) => {
+      e.console = Object.assign({}, console, { warn: (m) => warnings.push(String(m)) });
+      // The balance reads each event's day; the first call is anna's booking.
+      const { formatDate } = e.dbWalletHelpers;
+      let calls = 0;
+      e.dbWalletHelpers.formatDate = (ts) => {
+        if (++calls === 1) throw new Error("broken");
+        return formatDate(ts);
+      };
+    },
+  });
+  const line = (name) => btnIn(cardOf(w, name), "wallet-card-summary").textContent;
+  assert.equal(line("anna"), "Stand konnte nicht berechnet werden.");
+  assert.equal(line("max"), "Getrunken: 3 · Offen: 3 · Guthaben: 0");
+  assert.equal(warnings.length, 1);
+});
+
 // H3.7: the list follows deletes in another tab, and "Öffnen" on a card that
 // is out of date does not re-create the deleted wallet empty.
 test("the wallet list follows a delete in another tab", async () => {
