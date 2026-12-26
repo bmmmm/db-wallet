@@ -1,21 +1,24 @@
 # TODO
 
-Phase 0 to 5 of [`docs/improvement-plan.md`](docs/improvement-plan.md) are done
-(phases 0 to 3 published 2026-11-10, phases 4 and 5 implemented 2026-11-17), and
-so is the cleanup release of 2026-11-25 (`5e81555`, CHANGELOG).
+Still open:
 
-Still open: O1 in [`docs/open-points.md`](docs/open-points.md), the checks that need
-a real phone (offline start, installed icon, share sheet, update notice of an
-installed app). Update every device before syncing: since P5.5 an older app refuses
-an export that contains deletions. What users see during the update is in README
-§ Update; `node scripts/upgrade-check.js <published commit>` measures it before
-a push to `main` (docs/upgrade-compat.md).
+- O1 in [`docs/open-points.md`](docs/open-points.md): the checks that need a real
+  phone (offline start, installed icon, share sheet, update notice of an installed
+  app).
+- `await dbWalletSelfCheck.run()` in a real browser on the published release: not
+  recorded since the 2026-12-09 release.
+- GitHub → Settings → Actions → General: workflows of pull requests from forks must
+  need an approval. `pages.yml` deploys only a push to `main` of this repo; the
+  setting is the second guard and was never recorded as checked.
 
-## Bughunt 2026-12-09
+Known gap: a wallet whose very first save failed counts as deleted after the page
+comes back from the back/forward cache.
 
-[`docs/bughunt-plan.md`](docs/bughunt-plan.md): all 25 packages (H1.1 to H6.2, with
-E8 to E11 decided) are done on branch `t3/implement-wallet-bughunt`, commits in
-§ Fortschritt. Waiting for the go to integrate into `main` (a release: Pages deploys
-after the push). Before it: `node scripts/upgrade-check.js 5e81555`, the full suite,
-and `await dbWalletSelfCheck.run()` in a real browser. The repro scripts are in
-`docs/bughunt-repro/`.
+Not planned, only if exports outgrow one QR: an export per peer with only the new
+events, a QR in several parts, a compact `se` block (edits still carry two ids as
+text).
+
+Before a release: update every device before syncing (an app from before 2026-11-17
+refuses an export that contains deletions). What users see during the update is in
+README § Update; `node scripts/upgrade-check.js <published commit>` measures it
+before a push to `main` (docs/upgrade-compat.md).

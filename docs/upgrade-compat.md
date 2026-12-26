@@ -224,7 +224,7 @@ auf einem echten Handy ist weiter offen (O1 in `open-points.md`).
   `#import:`-Links.
 - **Echtes Gerät:** native `alert`/`confirm`, Teilen-Blatt, installierte PWA.
 
-## Mischbetrieb im Bughunt-Release (2026-12, `bughunt-plan.md`)
+## Mischbetrieb im Bughunt-Release (2026-12)
 
 - **H2.1 Edit-Reihenfolge.** Der neue Stand ordnet Edits nur nach der ID: Eine
   Sequenz ab 2^40 (migrierte v1-Edits, deren Sequenz ein hash53 ist) zählt nicht

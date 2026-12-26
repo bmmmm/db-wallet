@@ -2,11 +2,12 @@
 
 Stand 2026-11-10. `main` = `a3f4ab3` liegt auf GitHub und Forgejo, die Pages-Seite ist
 damit ausgeliefert. Dieser Plan führt alles, was danach offen ist, in der Reihenfolge,
-in der es sich am billigsten erledigt. Die Pakete selbst stehen weiter in
-[`improvement-plan.md`](improvement-plan.md); dessen Arbeitsregeln gelten auch hier.
+in der es sich am billigsten erledigt. Die Pakete (P…) und Entscheidungen (E…) stammen
+aus dem abgeschlossenen Verbesserungsplan (bis 2026-12 `docs/improvement-plan.md`, in der
+Git-Historie).
 
-Belegstufen wie dort, dazu **gemeldet**: aus dem Bericht eines Agentenlaufs übernommen,
-nicht nachgestellt. Solche Punkte erst mit einem roten Test bestätigen, dann beheben;
+Belegstufen: **gelesen** heißt am Code nachvollzogen, nicht ausgeführt; **gemeldet** heißt
+aus dem Bericht eines Agentenlaufs übernommen, nicht nachgestellt. Solche Punkte erst mit einem roten Test bestätigen, dann beheben;
 lässt sich einer nicht nachstellen, streichen statt reparieren.
 
 ## Fortschritt

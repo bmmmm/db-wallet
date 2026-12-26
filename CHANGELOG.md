@@ -5,7 +5,7 @@ Neueste zuerst. Wie man auf eine neue Version kommt, steht im README unter
 
 ## 2026-12-09 · Fehlersuche: Codes, Tabs und Links
 
-Ein Korrektur-Update aus einer gezielten Fehlersuche (`docs/bughunt-plan.md`).
+Ein Korrektur-Update aus einer gezielten Fehlersuche.
 Die Daten bleiben, wie sie waren; ein paar Regeln werden strenger.
 
 ### Geändert
@@ -291,8 +291,7 @@ der Seite synchron laufen müssen:
 
 ## 2026-11-10 · Datenintegrität, Navigation, PWA
 
-Die Grundlage für das Update oben. Einzelheiten stehen in
-[`docs/improvement-plan.md`](docs/improvement-plan.md), Phasen 0 bis 3.
+Die Grundlage für das Update oben.
 
 - **Datenintegrität:**
   - jedes Event wird an einer Stelle geprüft, mit Mengenobergrenze;
