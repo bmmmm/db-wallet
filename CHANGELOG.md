@@ -3,6 +3,18 @@
 Neueste zuerst. Wie man auf eine neue Version kommt, steht im README unter
 [Update](README.md#update).
 
+## 2026-12-26 · Export und Startseite
+
+Ein kleines Korrektur-Update. Die Daten bleiben, wie sie waren.
+
+### Korrigiert
+
+- **Export mit kaputter Gerätezeit:** Ein Gerät mit einer unmöglichen Zeitangabe
+  machte den ganzen Export unlesbar. Jetzt fehlt darin nur die Geräteliste;
+  Buchungen und Codes sind vollständig.
+- **Startseite:** Lässt sich der Stand eines Wallets nicht berechnen, steht das
+  jetzt da, statt 0 anzuzeigen.
+
 ## 2026-12-09 · Fehlersuche: Codes, Tabs und Links
 
 Ein Korrektur-Update aus einer gezielten Fehlersuche.
