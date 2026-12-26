@@ -292,3 +292,28 @@ test("a cut-off codec 2 i2u: link (before se) is refused, nothing is saved", asy
   assert.equal(full.res.userId, "tom");
   assert.equal(full.w.dbWalletSummary.computeSummary(full.w.dbWalletStorage.loadWallet("tom")).unpaid, 5);
 });
+
+// A device time no varint can hold made the encoder throw inside the device
+// list. The half-written block stayed in the export, which no device could read
+// ("Truncated payload"); the user only noticed at the import.
+test("a device list that cannot be encoded is left out whole, the blocks after it survive", () => {
+  const w = makeEnv({ deviceKey: "devA" });
+  const warnings = [];
+  w.console = Object.assign({}, console, { warn: (m) => warnings.push(String(m)) });
+  const S = w.dbWalletStorage;
+  const wl = S.loadWallet("tom");
+  const e1 = S.newEvent(wl, "d", 2);
+  S.appendEvents(wl, [e1]);
+  S.appendEvents(wl, [S.newEvent(wl, "d", 4, { supersedes: e1.id })]);
+  wl.devices = [
+    { deviceKey: "devA", symbol: "L", lastSeenAt: 1 },
+    { deviceKey: "devB", symbol: "M", lastSeenAt: 1e300 },
+  ];
+  const remote = w.dbWalletImportV2.decodeImportV2Bytes(w.dbWalletImportV2.encodeImportV2Bytes(wl, null));
+  assert.equal(remote.devices, undefined);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /device list/);
+  const b = makeEnv({ deviceKey: "devC" });
+  const { wallet } = b.dbWalletImportV2.buildImportedWallet(plain(remote));
+  assert.equal(b.dbWalletSummary.computeSummary(wallet).unpaid, 4);
+});

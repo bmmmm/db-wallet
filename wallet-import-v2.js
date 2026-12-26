@@ -998,17 +998,19 @@
       writeString(deviceId, out);
     }
 
-    // optional extension: device list ("dv", v1)
+    // optional extension: device list ("dv", v1), built apart so a throw leaves
+    // no half-written block in the export
     try {
       const devices = ensureWalletDevices(wallet);
       if (devices && devices.length) {
-        out.push(100, 118); // "dv"
-        writeVarUint(1, out);
-        writeVarUint(devices.length, out);
+        const block = [];
+        block.push(100, 118); // "dv"
+        writeVarUint(1, block);
+        writeVarUint(devices.length, block);
         for (const d of devices) {
           const deviceKey =
             d && typeof d.deviceKey === "string" ? d.deviceKey : "";
-          writeString(deviceKey, out);
+          writeString(deviceKey, block);
 
           const sym =
             d &&
@@ -1017,7 +1019,7 @@
               ? d.symbol
               : "";
           const symCode = sym ? DEVICE_SYMBOLS.indexOf(sym) + 1 : 0;
-          writeVarUint(symCode, out);
+          writeVarUint(symCode, block);
 
           const lastSeenAt =
             d &&
@@ -1025,8 +1027,9 @@
             Number.isFinite(d.lastSeenAt)
               ? Math.max(0, Math.floor(d.lastSeenAt))
               : 0;
-          writeVarUint(lastSeenAt, out);
+          writeVarUint(lastSeenAt, block);
         }
+        for (const byte of block) out.push(byte);
       }
     } catch (e) {
       console.warn("db-wallet: encode-v2 device list extension failed", e);
