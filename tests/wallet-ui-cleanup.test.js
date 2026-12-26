@@ -75,7 +75,7 @@ test("both exports run the same preparation: device stamped, saved once", async 
   D.now = realNow;
 });
 
-// H5.4: the Raw-Log follows every save, not only bookings: a device pick, the
+// The Raw-Log follows every save, not only bookings: a device pick, the
 // sync line's "passt" and an export saved the wallet while the raw view kept
 // the old text.
 test("Raw-Log shows the stored wallet after a device pick and an export", async () => {

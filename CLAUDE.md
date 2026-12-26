@@ -63,7 +63,7 @@ check whose feature is missing counts as `skipped` (the SW checks run only on
 https/localhost). The logic lives in `tests/`. Caveat: the Service Worker serves scripts/CSS cache-first (pages
 network-first with a 3 s timeout) and CSP blocks `eval`, so a normal reload serves stale
 scripts after an edit — unregister the SW + clear caches, or serve on a fresh port. The
-precache requests use `cache: "reload"` (since P3.4), so a re-registering SW no longer
+precache requests use `cache: "reload"`, so a re-registering SW no longer
 re-caches a stale HTTP-cache copy; the page's own `<script>` loads still go through the
 HTTP cache (python's http.server sends no cache headers → heuristic caching), so if in
 doubt `await fetch("<file>.js", {cache: "reload"})` first. Also: automation tabs are usually hidden — `requestAnimationFrame` never
@@ -117,8 +117,8 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
     The edit order reads the id alone, never `oid` (the codec drops it): seqs
     from `EDIT_SEQ_LIMIT` (2^40) up — a migrated v1 id's hash53, a crafted
     import — rank below every other edit and count neither for the device
-    counter (`maxSeqForDevice`) nor as this device's newest event (H2.1).
-  - Order (`compareEventsByTime`, P5.4): the **minute** of `ts`, then the root id,
+    counter (`maxSeqForDevice`) nor as this device's newest event.
+  - Order (`compareEventsByTime`): the **minute** of `ts`, then the root id,
     then the id (`cmpEventId`: deviceKey, then numeric base36 seq — not lexical).
     Milliseconds never decide (an imported event's sub-minute time is made up), so
     every device sorts alike; an edit with the same `ts` keeps the original's place.
@@ -127,25 +127,25 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   confirms when the previous action was a deletion (this device's newest event, the
   highest own seq, is a row-delete tombstone: `deleteEntry` marks it `del: 1`, a
   local field the codec and the import whitelist drop; an undo's tombstone has no
-  mark, H3.5). `applyTombstones` still treats a
+  mark). `applyTombstones` still treats a
   tombstone-of-a-tombstone as an un-delete for data/merge robustness.
 - **QR export is minute-resolution + a bearer credential** — `tsMs` is quantized to
   the minute on encode (balance-neutral: the order is by minute + ids anyway; events
   are written in canonical order and decode at minute + position; tombstones decode
-  at the full minute — their ts counts nowhere, P5.5). The export
+  at the full minute — their ts counts nowhere). The export
   QR/link carries the full event log, userId, and action-code keys with no
   encryption — anyone who captures it can replay it.
 - **Codec extension blocks are order-sensitive** — they have no length prefix, so an
   old decoder stops at the first unknown block. New blocks (`se`, `gc`, `dc`, `ck`) are
   written LAST and `ck` (integrity checksum) is absolutely last so it covers everything;
-  the decoder refuses every payload without it as "truncated" (E9/H2.4: an `i2u:` link
+  the decoder refuses every payload without it as "truncated" (an `i2u:` link
   cut at a block boundary imported silently; exports from before 2026-06-21 need a
   fresh export or the JSON backup). `gc`
   carries `globalActionCodes` with an empty key field — global codes have no key
   (`normalizeGlobalActionCodes`: scope "global", no key, stored amount 1..100); decode drops
   the random key that pre-2026-11 exports wrote there, so old exports still import.
   `dc` carries `deletedActionCodes` (`id → ts`). A version bump of a block an old
-  decoder knows makes it stop there too: tombstones (`xt` v2 since P5.5: minute
+  decoder knows makes it stop there too: tombstones (`xt` v2: minute
   delta + device index/seq, `writeIdRef`/`readIdRef`) would be lost silently, so a
   payload with tombstones says codec 3 in the header (an old app refuses it as
   "neuere App-Version"); without tombstones it stays codec 2, byte for byte. The
@@ -159,7 +159,7 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   on a foreign id the persisted copy wins — and actionCodes/globalActionCodes/devices
   are merged field-wise, the newer copy winning (a code by `updatedAt`, a tie
   stays local; a device by `lastSeenAt`), so a stale tab
-  can't revert a key rotation (H2.2). `wallet.html` also reloads on a `pageshow`
+  can't revert a key rotation. `wallet.html` also reloads on a `pageshow`
   from the bfcache. Every event passes through `normalizeEvent` (loadWallet,
   both sides of the saveWallet compare, import with a field whitelist); the amount
   ceiling is `dbWalletHelpers.MAX_EVENT_AMOUNT` (1e9), enforced at every input. `undoLastEvent` returns the tombstone, `null` (nothing to
@@ -171,12 +171,12 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   are deterministic, hash53 of the legacy id; `tests/m1-silent-migration.test.js`).
 - **Action codes never expire; the key is the only secret** — revocation = edit (key
   rotation) or delete. A newer imported code (`updatedAt` strictly greater)
-  brings label/amount/type **and its key** (E8, H4.1: the revoke by edit reaches the
+  brings label/amount/type **and its key** (the revoke by edit reaches the
   other devices); an older or equally old one changes nothing. A global `acg:` apply asks for confirmation.
   Deleting a code (local or global, also the old half of a local↔global conversion)
   goes through `dbWalletActionCodes.removeActionCode`, which records `id → ts` in
   `wallet.deletedActionCodes` (newest 1000 — only a guard against crafted imports —,
-  times capped at now; E11/H4.3). The list travels in exports — the codec block `dc`
+  times capped at now). The list travels in exports — the codec block `dc`
   carries only the newest 50 (`DELETED_EXPORT_LIMIT`), the JSON backup all of it —
   and an import unions it with the local one
   before merging codes, so a code deleted on one device disappears on the others.
@@ -195,7 +195,7 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   still holds every event it was loaded with (two tabs opening a new wallet). A reset
   replaces the stored record (never removes it first); if that save fails, the tab
   and the store keep the old wallet and the user gets "Zurücksetzen fehlgeschlagen".
-  A wallet **deleted** in another tab (H3.7): `wallet.html` goes to the no-wallet
+  A wallet **deleted** in another tab: `wallet.html` goes to the no-wallet
   state with a notice and drops the name from the address bar, and `saveWallet`
   refuses that name while its record stays gone (`storage.markRemovedElsewhere`,
   `lastSaveError` "removed"). The start page's list follows `storage` events; a
@@ -211,15 +211,15 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   A booking's notice offers "Rückgängig" for exactly that booking (`undoBooking`,
   root id), not "the last one" — another tab may have booked in between. A save
   failure caused by a reset elsewhere goes through `storage.notifyWalletReplaced`,
-  never "Speicher voll". Booking limits (E5, `dbWalletHelpers.BOOKING_LIMITS`, also
+  never "Speicher voll". Booking limits (`dbWalletHelpers.BOOKING_LIMITS`, also
   `dbWalletActions.LIMITS`): at most 99 drinks per booking (confirm from 20), credit
-  at most 999, edits the same — refused, not clamped. Action codes too (E10/H4.2,
-  `codeAmountError`/`codeAmountMax`): create and edit refuse more (a global credit
+  at most 999, edits the same — refused, not clamped. Action codes too
+  (`codeAmountError`/`codeAmountMax`): create and edit refuse more (a global credit
   code keeps 100, a global drink code 99), the panel form asks from 20 drinks, and a
   code stored or imported over the limit stays as it is but books nothing (`ac:`) or
   is refused (`acg:` 100 drinks) until edited; `normalizeAmount` keeps its 1e9
   ceiling. Every amount input takes whole positive numbers only
-  (`helpers.parseCount`; the booking field too since H5.1: "2.5", "1e2", "0", "" →
+  (`helpers.parseCount`; the booking field too: "2.5", "1e2", "0", "" →
   "Ungültige Menge."). The first "Teilen" on a device shows the bearer-link hint and shares
   only from its button (`localStorage` flag `db-wallet.share-hint-seen`).
 - **Questions go to the shared dialog, not `confirm()`/`prompt()`** —
@@ -236,7 +236,7 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   entry, reset and a confirmed drink booking check the open user. A wallet switch
   in the tab (`switchToUser`) drops an open question (`cancelConfirm`), the edit
   form (`historyUi.reset`), the pay options, the credit form and the typed
-  amount (H3.1) — ids repeat across wallets on one device. Credit comes from the inline `#credit-form`
+  amount — ids repeat across wallets on one device. Credit comes from the inline `#credit-form`
   (`bookCredit(ctx, value)`, whole numbers only). History entries are edited and
   deleted from their row by **root id** (`editEntry(ctx, rootId, {date, amount})`,
   `deleteEntry(ctx, rootId)`) — no position numbers; the open edit form survives
@@ -252,7 +252,7 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   toggles must treat `""` as hidden (`tests/p3-3-csp.test.js` checks all of this).
   Newer UI toggles a class (`.is-visible`, `.is-expanded`) or the `hidden`
   attribute instead — `hidden` only works on elements whose CSS sets no `display`.
-- **Card look = `.panel` / `.card` (P5.3)** — border, radius, shadow and background
+- **Card look = `.panel` / `.card`** — border, radius, shadow and background
   live only in `.panel, .card` in `style.css` (`.panel` on `--panel` for blocks on
   the page, `.card` on `--bg` for boxes inside one, `.card--flat` without the
   shadow). A new block or box gets the class (also from JS: `"wallet-card card
@@ -260,7 +260,7 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   the look off again (`tests/p5-3-css-panels.test.js`). Bare `section`/`pre` carry
   no look. JS keeps colors out of inline styles: the SW update notice goes to the
   status line (`sw-register.js`).
-- **`wallet.html` layout (P4.2/P4.7/P4.9)** — `<header id="wallet-header">` (title,
+- **`wallet.html` layout** — `<header id="wallet-header">` (title,
   "Start"/"Info" links, user, device picker), then `<main>`: the fixed three-stat row
   (never hide a stat — the booking buttons must not jump), the booking block, then
   history, action codes, sync line, export, theme. One `h2` per block; headings that
@@ -270,16 +270,16 @@ fires there, so rAF-deferred UI work looks broken under browser automation.
   The device picker is one labelled button ("Gerät: wählen") that expands to visible
   text + six `aria-pressed` symbols, no `title` tooltips. The sync line
   (`#sync-status-line`) shows only with a sync partner (`pickActivePeer`, i.e. after
-  an import from another device; the own export opened here adds none, H5.3); red adds a visible "Zum Export" button.
-- **Start page (P4.5/P4.8)** — `index.html`: `<header id="index-header">`, then
+  an import from another device; the own export opened here adds none); red adds a visible "Zum Export" button.
+- **Start page** — `index.html`: `<header id="index-header">`, then
   `<main>`: wallet list (`#existing-users-section`, hidden while empty; cards with
   "Öffnen" and a separate `.btn-danger` "Löschen"), "Wallet öffnen oder anlegen",
   "Link einfügen", import/raw (with "Alle löschen" in `.danger-zone`), theme.
   An existing name **opens** that wallet (never `makeUniqueUserId` here; a reserved
-  name like "theme" maps to `user-theme` for good, `ensureNonReservedUserId`, H5.2);
+  name like "theme" maps to `user-theme` for good, `ensureNonReservedUserId`);
   `normalizeUserId` spells out ä/ö/ü/ß and strips other accents, everywhere
   (imports too). "Link einfügen" (`hashFromPastedLink` in `index-ui.js`) takes only
-  the part after `#`/`%23` (after `%23` percent-decoded, H5.6) and hands import/`ac:`/`acg:` hashes to `wallet.html`;
+  the part after `#`/`%23` (after `%23` percent-decoded) and hands import/`ac:`/`acg:` hashes to `wallet.html`;
   a bare name opens only an existing wallet (the data is not in it). Backups
   use `storage.walletBackupData` + `walletBackupFileName` + `helpers.downloadJson`
   — the same JSON as `wallet.html`'s export.

@@ -1,4 +1,4 @@
-// O3.2: a global code that arrives without an id (or with a duplicate one) gets
+// A global code that arrives without an id (or with a duplicate one) gets
 // a fresh id. It must carry the "global:" prefix like a code built in the UI
 // (buildGlobalCode), so ids of both scopes never share one namespace.
 const test = require("node:test");

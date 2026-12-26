@@ -1,5 +1,5 @@
-// P2.2: wallet.html without a usable hash is no dead end — it shows a link to
-// the start page and the wallets on this device (E3: no auto-open), a broken
+// wallet.html without a usable hash is no dead end — it shows a link to
+// the start page and the wallets on this device (no auto-open), a broken
 // import link ends in the same state, and a hash set afterwards opens a wallet.
 // Visibility itself is CSS (body[data-no-wallet="1"] hides everything except
 // #global-action-message); here we check the flag and the panel's content.
@@ -31,7 +31,7 @@ test("no hash: no-wallet state with start-page link and the wallet list", async 
   assert.ok(hrefs.includes("index.html"), hrefs.join(" "));
   assert.ok(hrefs.includes("wallet.html#anna"), hrefs.join(" "));
   assert.ok(hrefs.includes("wallet.html#berta"), hrefs.join(" "));
-  assert.equal(w.dbWalletUi, undefined, "no wallet is opened automatically (E3)");
+  assert.equal(w.dbWalletUi, undefined, "no wallet is opened automatically");
 });
 
 test("no hash and no wallets: still a link to the start page", async () => {

@@ -1,4 +1,4 @@
-// P5.4: one canonical event order on every device. The QR export keeps only
+// One canonical event order on every device. The QR export keeps only
 // the minute of a timestamp, so an imported event's sub-minute time is made up
 // (its position in the payload) while the device's own events keep
 // milliseconds — the order must not depend on that part.
@@ -39,7 +39,7 @@ function baseMinute() {
   return Math.floor((Date.now() - 3600000) / MIN) * MIN;
 }
 
-test("A7: a pay and a drink in the same minute on two devices converge", () => {
+test("a pay and a drink in the same minute on two devices converge", () => {
   const a = makeEnv({ deviceKey: "devA" });
   const b = makeEnv({ deviceKey: "devB" });
   const m = baseMinute();
@@ -56,7 +56,7 @@ test("A7: a pay and a drink in the same minute on two devices converge", () => {
   assert.equal(sa.credit, sb.credit);
 });
 
-test("A7 both ways round: the order does not depend on who booked first", () => {
+test("both ways round: the order does not depend on who booked first", () => {
   for (const [payDev, drinkDev] of [["a", "b"], ["b", "a"]]) {
     const envs = { a: makeEnv({ deviceKey: "devA" }), b: makeEnv({ deviceKey: "devB" }) };
     const m = baseMinute();
@@ -150,7 +150,7 @@ test("an edit does not lift the counter above a crafted or migrated seq", () => 
   const wallet = S.loadWallet("anna");
   const crafted = { id: "devX." + (2 ** 45).toString(36), t: "d", n: 9, ts: root.ts, supersedes: root.id };
   // A migrated id's seq is a hash53 of the legacy id, almost always from 2^40
-  // up. The order is decided by the id alone (H2.1): a migrated seq below 2^40
+  // up. The order is decided by the id alone: a migrated seq below 2^40
   // would rank and lift like any other, on every device alike.
   const migrated = { id: "legacy." + (2 ** 52 + 12345).toString(36), oid: "legacy-1-x", t: "d", n: 8, ts: root.ts, supersedes: root.id };
   assert.equal(S.appendEvents(wallet, [crafted, migrated]), true);

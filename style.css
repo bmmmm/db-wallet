@@ -43,7 +43,7 @@ h2 {
     color: var(--muted);
 }
 
-/* P5.3: the two surfaces, defined once. .panel is a raised block on the
+/* The two surfaces, defined once. .panel is a raised block on the
    page background, .card an inset box (page background) inside a panel;
    .card--flat drops the shadow. Size and spacing stay with each component. */
 .panel,
@@ -203,7 +203,7 @@ hr {
     margin: 2rem 0 1.2rem;
 }
 
-/* Text for screen readers only (e.g. the block headings P4.9 adds where a
+/* Text for screen readers only (e.g. block headings where a
    visible heading would only repeat the buttons). */
 .visually-hidden {
     position: absolute;
@@ -217,7 +217,7 @@ hr {
     border: 0;
 }
 
-/* P4.2: wallet.html header — title with small page links, then who and
+/* wallet.html header — title with small page links, then who and
    which device on one wrapping line (no card). */
 .wallet-header .header-bar {
     display: flex;
@@ -249,7 +249,7 @@ hr {
     gap: 0.25rem 0.75rem;
 }
 
-/* P4.7: the device symbol, labelled; the six choices with their meaning
+/* The device symbol, labelled; the six choices with their meaning
    open below it. */
 .device-selector {
     display: flex;
@@ -296,7 +296,7 @@ hr {
     color: var(--accent-strong);
 }
 
-/* P4.2: the booking block right under the stats, always open. */
+/* The booking block right under the stats, always open. */
 .booking {
     display: flex;
     flex-direction: column;
@@ -315,7 +315,7 @@ hr {
     width: 120px;
 }
 
-/* A block heading inside a <summary> keeps the summary's look (P4.9). */
+/* A block heading inside a <summary> keeps the summary's look. */
 .panel-title {
     margin: 0;
     font: inherit;
@@ -324,7 +324,7 @@ hr {
     color: inherit;
 }
 
-/* P4.7: the sync line appears only with a sync partner (wallet-sync-ui.js
+/* The sync line appears only with a sync partner (wallet-sync-ui.js
    adds .is-visible). */
 #sync-status-line {
     display: none;
@@ -400,7 +400,7 @@ hr {
     box-shadow: 0 6px 18px var(--glow);
 }
 
-/* P4.2: one fixed row of three stats (Getrunken / Offen / Guthaben), always
+/* One fixed row of three stats (Getrunken / Offen / Guthaben), always
    all three, so nothing below moves when a value becomes 0 or leaves it. */
 .stat-panel {
     display: grid;
@@ -730,7 +730,7 @@ hr {
     cursor: pointer;
 }
 
-/* Kopieren / Teilen under the export link and the QR link (P3.6). */
+/* Kopieren / Teilen under the export link and the QR link. */
 .export-link-actions {
     display: flex;
     flex-wrap: wrap;
@@ -782,7 +782,7 @@ hr {
     margin: 0;
 }
 
-/* P4.3: the credit form under the pay options, opened by "Guthaben
+/* The credit form under the pay options, opened by "Guthaben
    aufladen" (JS sets display: flex). */
 #credit-form {
     display: none;
@@ -803,7 +803,7 @@ hr {
     min-height: 44px;
 }
 
-/* P4.4: Historie as one row per entry; hidden outside history mode (JS
+/* Historie as one row per entry; hidden outside history mode (JS
    shows it and hides the <pre>). */
 #history-list {
     display: none;
@@ -880,7 +880,7 @@ hr {
     color: var(--muted);
 }
 
-/* P4.3: the one confirm dialog (wallet-helpers.js confirmDialog). */
+/* The one confirm dialog (wallet-helpers.js confirmDialog). */
 .confirm-dialog {
     box-sizing: border-box;
     width: min(440px, calc(100% - 32px));
@@ -924,7 +924,7 @@ hr {
     min-width: 6rem;
 }
 
-/* P4.5: start page — the wallet list above "open or create". */
+/* Start page — the wallet list above "open or create". */
 .wallet-list {
     list-style: none;
     margin: 0 0 0.5rem;
@@ -1003,7 +1003,7 @@ hr {
     display: none;
 }
 
-/* P4.8: "Link einfügen". */
+/* "Link einfügen". */
 .paste-link-form {
     display: flex;
     flex-wrap: wrap;
@@ -1025,7 +1025,7 @@ input[aria-invalid="true"] {
     border-color: var(--danger);
 }
 
-/* The confirm dialog's optional third button (P4.5 backup), on the left. */
+/* The confirm dialog's optional third button (JSON backup), on the left. */
 .confirm-buttons button[hidden] {
     display: none;
 }
@@ -1158,7 +1158,7 @@ input[aria-invalid="true"] {
     }
 }
 
-/* P4.9: the import choice is a native modal <dialog>. The dialog has no
+/* The import choice is a native modal <dialog>. The dialog has no
    padding, so a click on it (not on .import-choice-modal) is a backdrop click. */
 .import-choice-dialog {
     width: min(520px, calc(100% - 32px));
@@ -1339,7 +1339,7 @@ body[data-no-wallet="1"] > :not(#global-action-message):not(#status-line):not(di
     font-size: 0.9rem;
 }
 
-/* Status line (P4.1): fixed at the bottom of the viewport, so a notice is
+/* Status line: fixed at the bottom of the viewport, so a notice is
    visible wherever the page is scrolled. Empty it is transparent and lets
    clicks through; #status-text stays in the accessibility tree (a live region
    must exist before its text changes). */

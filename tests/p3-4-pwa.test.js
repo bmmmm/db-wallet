@@ -1,4 +1,4 @@
-// P3.4: PWA icons and service-worker strategy.
+// PWA icons and service-worker strategy.
 //  - Static: every APP_SHELL entry, manifest icon and page icon link exists in
 //    the repo and is deployed by the Pages allowlist (a missing app-shell file
 //    makes cache.addAll — and with it the whole SW install — fail).
@@ -348,7 +348,7 @@ test("activate deletes old caches, keeps the current one, claims clients", async
   assert.equal(sw.state.claim, 1);
 });
 
-// H2.5: the origin (bmmmm.github.io) is shared by every Pages project of the
+// The origin (bmmmm.github.io) is shared by every Pages project of the
 // account — activate must leave their caches alone.
 test("activate leaves the caches of other apps on the origin alone", async () => {
   const sw = await installed();
@@ -483,7 +483,7 @@ test("assets: cache first; a miss goes to the network and is cached; offline mis
   assert.equal((await r.responded).status, 503);
 });
 
-// H1.1: the `branches: [main]` filter of workflow_run matches the head branch of
+// The `branches: [main]` filter of workflow_run matches the head branch of
 // the triggering run — a fork PR whose branch is named main passes it, and the
 // deploy would check out the fork's commit. Only a push in this repo deploys.
 test("pages deploys only after a push run of this repo (not a fork PR named main)", () => {

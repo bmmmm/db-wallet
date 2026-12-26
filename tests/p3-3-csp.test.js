@@ -1,4 +1,4 @@
-// P3.3: CSP without 'unsafe-inline' for style-src on the app pages. Without
+// CSP without 'unsafe-inline' for style-src on the app pages. Without
 // it the browser blocks style="…" attributes, <style> blocks, and from JS
 // setAttribute("style", …), .style.cssText and HTML strings with style=
 // (innerHTML/insertAdjacentHTML/outerHTML). Single el.style.x = … (CSSOM)

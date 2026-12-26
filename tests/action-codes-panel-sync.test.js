@@ -107,7 +107,7 @@ test("a wallet switch closes an open edit form without a notice", async () => {
   assert.doesNotMatch(status(w).text, /gelöscht/);
 });
 
-// H2.2: a page restored from the back/forward cache missed every storage
+// A page restored from the back/forward cache missed every storage
 // event while it was frozen — pageshow with `persisted` reloads the wallet.
 test("a page restored from the bfcache reloads the wallet (pageshow)", async () => {
   const { w, tab2, body } = await twoTabs();
@@ -121,7 +121,7 @@ test("a page restored from the bfcache reloads the wallet (pageshow)", async () 
   assert.match(card(body, "Runde").textContent, /\+3 Getränke/);
 });
 
-// H3.4: the panel knows whether its save went through. A failed save keeps
+// The panel knows whether its save went through. A failed save keeps
 // the form with what was typed, and the error stays the storage error — not
 // "deleted in another tab" (that only when the save worked and the code is
 // gone).
@@ -129,7 +129,7 @@ function formsIn(body) {
   return findAll(body, (c) => c.classList && c.classList.contains("action-code-form"));
 }
 
-test("H3.4: a local→global edit whose save fails: storage error, the form stays", async () => {
+test("a local→global edit whose save fails: storage error, the form stays", async () => {
   const storage = makeStorage();
   const w = await bootWalletPage({ hash: "max", storage, seed: seedCode });
   const body = w.document.getElementById("action-codes-body");
@@ -145,7 +145,7 @@ test("H3.4: a local→global edit whose save fails: storage error, the form stay
   assert.deepEqual(plain(w.dbWalletStorage.loadWallet("max").actionCodes.map((c) => c.label)), ["Runde"]);
 });
 
-test("H3.4: a same-scope edit whose save fails keeps the typed amount", async () => {
+test("a same-scope edit whose save fails keeps the typed amount", async () => {
   const storage = makeStorage();
   const w = await bootWalletPage({ hash: "max", storage, seed: seedCode });
   const body = w.document.getElementById("action-codes-body");

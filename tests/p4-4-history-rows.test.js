@@ -1,10 +1,10 @@
-// P4.4: "Historie" is a list of the visible entries (newest first), each
+// "Historie" is a list of the visible entries (newest first), each
 // with "Bearbeiten" and "Löschen" once "Einträge bearbeiten oder löschen" is
 // on. The actions target the entry's root id, so no position number has to be
 // read off and typed in, and a booking in another tab in between cannot shift
 // the target. Deletions (tombstones) and replaced versions show only in the
-// Raw-Log. P4.3: editing is an inline form with type="date" and
-// type="number"; P4.9: it takes the focus and gives it back.
+// Raw-Log. Editing is an inline form with type="date" and
+// type="number"; it takes the focus and gives it back.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
@@ -272,10 +272,10 @@ test("long logs: 200 rows, then 'Ältere anzeigen'", async () => {
   assert.equal(btn($(w, "history-list"), "Ältere anzeigen (50)"), null);
 });
 
-// H3.1: event ids are the device key plus a counter per wallet, so two
+// Event ids are the device key plus a counter per wallet, so two
 // wallets on one device share their root ids (devA.1). An edit form left open
 // on max must not land on anna's entry of the same id after a switch.
-test("H3.1: a wallet switch closes the open edit form", async () => {
+test("a wallet switch closes the open edit form", async () => {
   const { flushHashChanges } = require("./wallet-page");
   const w = await bootWalletPage({ hash: "max", seed: (e) => {
     const S = e.dbWalletStorage;
@@ -297,7 +297,7 @@ test("H3.1: a wallet switch closes the open edit form", async () => {
   assert.deepEqual(plain(w.dbWalletStorage.loadWallet("anna").events.map((e) => e.n)), [1]);
 });
 
-// H3.6: a date and amount edit in one step checks the pay boundary with the
+// A date and amount edit in one step checks the pay boundary with the
 // NEW amount. A pay that settles nothing (its drinks were deleted) lets the
 // old amount pass the probe while the new one changes what is open.
 test("editing date and amount together cannot slip drinks under a pay", () => {

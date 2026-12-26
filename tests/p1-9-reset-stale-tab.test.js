@@ -1,4 +1,4 @@
-// P1.9: a stale second tab must not undo or pollute a reset done in another tab.
+// A stale second tab must not undo or pollute a reset done in another tab.
 // Two "tabs" = two module instances (makeEnv) over one shared localStorage.
 const test = require("node:test");
 const assert = require("node:assert/strict");

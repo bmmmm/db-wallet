@@ -82,7 +82,7 @@
   // The booking an `acg:` payload asks for: the one reading of it (the confirm
   // in wallet-ui.js, the wallet picker in wallet-hash-actions.js). null for an
   // invalid payload.
-  // A payload over the code limit (100 drinks, E10/H4.2) decodes — the
+  // A payload over the code limit (100 drinks) decodes — the
   // card of a stored code keeps its QR — but books nothing.
   function globalPayloadAction(payload) {
     const p = normalizeGlobalPayload(payload);
@@ -91,7 +91,7 @@
     return { type: p.t, amount: p.n, label: p.l || "" };
   }
 
-  // E10/H4.2: a code never books more than a booking by hand allows (99
+  // A code never books more than a booking by hand allows (99
   // drinks, 999 credit; a global credit code keeps its 100). Checked when a
   // code is created, edited or redeemed — what is stored or imported stays as
   // it is (normalizeAmount keeps its 1e9 ceiling).
@@ -309,7 +309,7 @@
 
   // --- Deletion model ---------------------------------------------------
   // wallet.deletedActionCodes = { [codeId]: deletedAtMs }, the newest
-  // DELETED_LIMIT entries (E11/H4.3: locally and in the JSON backup; the QR
+  // DELETED_LIMIT entries (locally and in the JSON backup; the QR
   // codec's "dc" block carries only the newest DELETED_EXPORT_LIMIT — a
   // device that misses more between two QR syncs keeps the older codes until
   // a JSON backup brings them). Every save reconciles with the persisted copy and
@@ -317,11 +317,11 @@
   // code (and its still-printed QR keeps booking). Deleting, converting
   // local <-> global, all record the old id here; reconcile and import skip
   // listed ids. The list travels in exports (codec block "dc", JSON field) and
-  // an import unions it with the local one (E4), so a code deleted on one
+  // an import unions it with the local one, so a code deleted on one
   // device is removed on the others too.
   // 1000 is only a guard against a crafted import; the list counts against
   // nothing else. Cutting it at 50 let an old copy bring a code back after 50
-  // more deletions (H4.3).
+  // more deletions.
   const DELETED_LIMIT = 1000;
   const DELETED_EXPORT_LIMIT = 50;
 
@@ -428,7 +428,7 @@
       const remoteUpdated = c.updatedAt || 0;
       // Strict > so an equal-timestamp remote can't clobber a freshly rotated
       // local code (same updatedAt ms) and invalidate its already-printed QR.
-      // The newer copy brings its key too (E8, H4.1): an edit rotates the key
+      // The newer copy brings its key too: an edit rotates the key
       // to revoke a printed QR, and without the key the revoked QR kept
       // booking on every other device while the new one was refused there.
       // An import already carries the events, new codes with their keys and
@@ -537,7 +537,7 @@
   // (wallet, change) -> { wallet: next, code, trimmedCount } (delete:
   // { wallet: next, removed, trimmedCount }), null when there is nothing to
   // change, or { error } (create/edit) for an amount the code may not book
-  // (codeAmountError, E10/H4.2): nothing is clamped. `next` is a shallow copy of the wallet with fresh code lists; the
+  // (codeAmountError): nothing is clamped. `next` is a shallow copy of the wallet with fresh code lists; the
   // input wallet and its codes stay untouched. The panel (action-codes-ui.js)
   // saves `next` once, so a conversion (delete + create) is a single save and
   // a refused save leaves the shown wallet as it was.

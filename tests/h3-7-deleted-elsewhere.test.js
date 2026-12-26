@@ -1,4 +1,4 @@
-// H3.7: a wallet deleted in another tab. The open wallet page switches to the
+// A wallet deleted in another tab. The open wallet page switches to the
 // no-wallet state with a notice instead of showing 0/0/0, takes the name out
 // of the address bar (a reload would create it anew) and saves nothing more;
 // the next booking used to re-create it empty with a new walletId.

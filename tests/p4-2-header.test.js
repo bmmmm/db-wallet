@@ -1,9 +1,9 @@
-// P4.2: a compact header (title, small "Start"/"Info" links, who and which
+// A compact header (title, small "Start"/"Info" links, who and which
 // device), then a fixed row of three stats and the booking block right
 // under it — no stat card hides at 0, so the buttons don't jump after the
-// first booking. P4.7: the sync line only shows once there is a sync
+// first booking. The sync line only shows once there is a sync
 // partner, and the device symbol is a labelled button whose choices explain
-// themselves in visible text. P4.9: <header>/<main>, one h2 per block.
+// themselves in visible text. <header>/<main>, one h2 per block.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
@@ -87,7 +87,7 @@ test("the three stats always show, also at 0 and after the first booking", async
   assert.match(CSS, /\.stat-panel\s*\{[^}]*grid-template-columns:\s*repeat\(3,/);
 });
 
-// --- P4.7 device symbol ----------------------------------------------------
+// --- Device symbol ----------------------------------------------------
 
 const deviceRoot = (w) => $(w, "device-symbol-selector");
 const toggleOf = (w) => find(deviceRoot(w), (el) => el.classList.contains("device-toggle"));
@@ -154,7 +154,7 @@ test("device UI: no inline styles, the meaning is not in a title tooltip", () =>
   }
 });
 
-// --- P4.7 sync line --------------------------------------------------------
+// --- Sync line --------------------------------------------------------
 
 function seedPeer(ageDays) {
   return (e) => {

@@ -1,4 +1,4 @@
-// P3.7: the last English UI strings are German, and the class the action-code
+// The last English UI strings are German, and the class the action-code
 // card uses for its label/amount block has a CSS rule.
 const test = require("node:test");
 const assert = require("node:assert/strict");

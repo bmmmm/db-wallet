@@ -48,7 +48,7 @@
 
   let activeChoiceDialog = null;
 
-  // P4.9: a native modal <dialog> (focus stays inside, Escape = cancel), and
+  // A native modal <dialog> (focus stays inside, Escape = cancel), and
   // the focus goes back to where it was. Resolves "persist", "preview" or
   // null (Abbrechen, Escape, a click on the backdrop).
   function chooseImportMode(context = {}) {

@@ -1,4 +1,4 @@
-// H4.1 (E8): an edit rotates a code's key — that is how a printed QR gets
+// An edit rotates a code's key — that is how a printed QR gets
 // revoked. The import took label/amount/type of a newer code but never its
 // key, so on a second device the revoked QR kept booking (now the new
 // values) and the new QR was refused. A newer remote code now brings its key.

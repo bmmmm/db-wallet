@@ -1,4 +1,4 @@
-// P3.1: theme default, contrast, focus ring, theme-color / color-scheme.
+// Theme default, contrast, focus ring, theme-color / color-scheme.
 // Contrast is computed (WCAG 2.x relative luminance) from the actual values in
 // themes.css, for every theme: text colours >= 4.5:1 against both surfaces
 // (--bg, --panel), the focus ring (--text) >= 3:1.
@@ -226,7 +226,7 @@ test("no stored theme, light OS: Paper Mint, selector marks its button", () => {
   ctx.dbWalletTheme.initThemeSelector();
   const active = buttons.filter((b) => b._cls.has("active")).map((b) => b.dataset.theme);
   assert.deepEqual(active, ["Paper Mint"]);
-  // P4.9: the state is announced too, not only coloured.
+  // The state is announced too, not only coloured.
   const pressed = buttons.filter((b) => b._attrs["aria-pressed"] === "true").map((b) => b.dataset.theme);
   assert.deepEqual(pressed, ["Paper Mint"]);
   assert.ok(buttons.every((b) => b._attrs["aria-pressed"] && b.type === "button"));

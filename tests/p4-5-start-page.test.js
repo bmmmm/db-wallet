@@ -1,9 +1,9 @@
-// P4.5: the start page lists the wallets before "open or create"; a name
+// The start page lists the wallets before "open or create"; a name
 // that exists opens that wallet (it used to create "peter-2" silently);
 // umlauts are spelled out ("Jörg" → "joerg", was "jrg"); "Löschen" sits
 // apart in --danger and offers a JSON backup in the confirm dialog, which
-// replaces the native confirm()s of index-ui.js. P4.8: "Link einfügen"
-// hands the hash of a pasted link to wallet.html's router. P4.9: header /
+// replaces the native confirm()s of index-ui.js. "Link einfügen"
+// hands the hash of a pasted link to wallet.html's router. Header /
 // main, and the import choice is a native <dialog> that gives the focus back.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -342,7 +342,7 @@ test("Löschen and 'Alle löschen' leave other apps' keys alone", async () => {
   assert.ok(after.has("db-wallet:device"), "the device identity stays");
 });
 
-// --- P4.8 link einfügen ------------------------------------------------------------
+// --- Link einfügen ------------------------------------------------------------
 
 test("hashFromPastedLink: only the part after '#' counts", async () => {
   const w = await bootIndex();
@@ -351,7 +351,7 @@ test("hashFromPastedLink: only the part after '#' counts", async () => {
   assert.equal(hashFromPastedLink("  #ac:xyz \n"), "ac:xyz");
   assert.equal(hashFromPastedLink("i2:AbC\nd-1"), "i2:AbCd-1", "a wrapped link joins up");
   assert.equal(hashFromPastedLink("https://x.example/wallet.html%23acg:q"), "acg:q");
-  // H5.6: a link passed on through encodeURIComponent ("#" and ":" encoded).
+  // A link passed on through encodeURIComponent ("#" and ":" encoded).
   const link = "https://x.example/db-wallet/wallet.html#i2:H4sIAAAA";
   assert.equal(hashFromPastedLink(encodeURIComponent(link)), "i2:H4sIAAAA");
   assert.equal(hashFromPastedLink("https://x.example/wallet.html%23ac%3Axyz"), "ac:xyz");
@@ -499,7 +499,7 @@ test("index.html#i2:…: 'Abbrechen' drops the link from the address bar", async
   assert.equal(w.location.hash, "");
 });
 
-// --- P4.9 import choice as a native <dialog> ---------------------------------------------
+// --- Import choice as a native <dialog> ---------------------------------------------
 
 function importPreviewEnv() {
   const document = makeFakeDocument();
@@ -654,7 +654,7 @@ test("wallet list: a balance that cannot be computed says so instead of showing 
   assert.equal(warnings.length, 1);
 });
 
-// H3.7: the list follows deletes in another tab, and "Öffnen" on a card that
+// The list follows deletes in another tab, and "Öffnen" on a card that
 // is out of date does not re-create the deleted wallet empty.
 test("the wallet list follows a delete in another tab", async () => {
   const storage = seedStorage({ anna: 1, max: 2 });
@@ -679,7 +679,7 @@ test("Öffnen on a wallet deleted meanwhile opens nothing", async () => {
   assert.equal(cardOf(w, "max"), undefined, "the list is read again");
 });
 
-// H5.2: a reserved name ("theme", "device", "registry") maps to "user-<name>"
+// A reserved name ("theme", "device", "registry") maps to "user-<name>"
 // for good; it used to make a new unique name every time (user-theme-2, …).
 test("a reserved name opens the same wallet every time", async () => {
   const storage = seedStorage({ "user-theme": 3 });

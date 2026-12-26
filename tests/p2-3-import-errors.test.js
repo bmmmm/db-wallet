@@ -1,4 +1,4 @@
-// P2.3: import errors carry a code and map to a message table (no more
+// Import errors carry a code and map to a message table (no more
 // matching on message text); cancelling or failing a hash import returns to
 // the open wallet and never leaves the import link in the address bar.
 const test = require("node:test");
@@ -200,7 +200,7 @@ test("decode: codec 3 without ck is truncated; a broken extension block throws",
   const { bytes } = tombstoneExport();
   assert.equal(codeOf(() => I.decodeImportV2Bytes(bytes.slice(0, bytes.length - 7))), "truncated");
   // Codec 2 (no tombstones) without ck, like an export from before 4c46261
-  // or a link cut at a block boundary: refused too since H2.4 (E9).
+  // or a link cut at a block boundary: refused too.
   const plain2 = exportBytes(w);
   assert.equal(plain2[3], 2);
   const noCk = Array.from(plain2.slice(0, plain2.length - 7));
@@ -262,7 +262,7 @@ test("an i2: link in a browser without DecompressionStream points to the JSON ba
   assert.match(w._alerts[0], /„JSON importieren“/);
 });
 
-// H2.4 (E9): every payload needs its "ck" trailer. A codec 2 export (no
+// Every payload needs its "ck" trailer. A codec 2 export (no
 // tombstones) cut at a block boundary imported without a word: without "se"
 // an edit counted as a second booking, for good.
 test("a cut-off codec 2 i2u: link (before se) is refused, nothing is saved", async () => {

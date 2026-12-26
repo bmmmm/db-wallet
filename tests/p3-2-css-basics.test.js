@@ -1,4 +1,4 @@
-// P3.2: CSS basics for touch and readability. Static checks on style.css and
+// CSS basics for touch and readability. Static checks on style.css and
 // index.html; how it looks is only verifiable in a browser.
 const test = require("node:test");
 const assert = require("node:assert/strict");

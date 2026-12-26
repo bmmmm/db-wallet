@@ -1,9 +1,9 @@
-// P4.1: one status line (#status-line, role="status" on #status-text) takes
+// One status line (#status-line, role="status" on #status-text) takes
 // the success and error notices that used to be alert()s. After "+ Trinken"
 // it says what was booked and what is open, so a double tap is visible, and
 // offers "Rückgängig" for exactly that booking. Errors go there too (marked
-// is-error); a page without the line falls back to alert(). O3.3: a save that
-// trims codes/devices after merging another tab's copy says so. O3.4: the
+// is-error); a page without the line falls back to alert(). A save that
+// trims codes/devices after merging another tab's copy says so. The
 // first "Teilen" explains that the link is the key to the whole wallet.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -71,7 +71,7 @@ test("credit: a typo is an error in the status line, not an alert", async () => 
   const w = await bootWalletPage({ hash: "max", seed: seedOpen(1) });
   w.document.getElementById("btn-pay").click();
   w.document.getElementById("btn-credit").click();
-  // A number input turns a typo into "" (P4.3: the form replaced prompt()).
+  // A number input turns a typo into "" (the form replaced prompt()).
   w.document.getElementById("credit-amount").value = "";
   w.document.getElementById("credit-form").dispatch("submit");
   const s = status(w);
@@ -139,7 +139,7 @@ test("without a status line, notify falls back to alert", () => {
   assert.deepEqual(plain(w._alerts), ["Hallo"]);
 });
 
-test("O3.3: a save that trims after merging another tab says so", () => {
+test("a save that trims after merging another tab says so", () => {
   const storage = makeStorage();
   const tabA = makeEnv({ storage, deviceKey: "devA" });
   const tabB = makeEnv({ storage, deviceKey: "devA" });
@@ -183,7 +183,7 @@ function shareFake() {
   };
 }
 
-test("O3.4: the first Teilen explains the link first, then shares on request", async () => {
+test("the first Teilen explains the link first, then shares on request", async () => {
   const fake = shareFake();
   const storage = makeStorage();
   const w = await bootWalletPage({ hash: "max", storage, seed: seedOpen(1) });

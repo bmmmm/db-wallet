@@ -1,5 +1,5 @@
-// P3.6: the export link (the QR link, and the link field that takes the
-// compact link when there is no QR, P2.5) gets "Kopieren" and, where
+// The export link (the QR link, and the link field that takes the
+// compact link when there is no QR) gets "Kopieren" and, where
 // navigator.share exists, "Teilen". Copy uses
 // navigator.clipboard.writeText; if that is missing or rejects, the field is
 // selected and document.execCommand("copy") is tried; if that fails too, the
@@ -13,15 +13,15 @@ const { bootWalletPage, BASE } = require("./wallet-page");
 const { makeEnv, settle, waitFor } = require("./harness");
 
 function seedOne(e) {
-  // The one-time share hint (O3.4, tested in p4-1) is already seen here.
+  // The one-time share hint (tested in p4-1) is already seen here.
   e.localStorage.setItem("db-wallet.share-hint-seen", "1");
   const S = e.dbWalletStorage;
   const x = S.loadWallet("max");
   S.appendEvents(x, [S.newEvent(x, "d", 1)]);
 }
 
-// The link field gets the compact link when the data does not fit a QR
-// (P2.5); a QR library that refuses every text gets there without 700 events.
+// The link field gets the compact link when the data does not fit a
+// QR; a QR library that refuses every text gets there without 700 events.
 function refuseQr(w) {
   w.console = Object.assign({}, console, { error() {} }); // expected "Data too long" log
   w.qrcodegen = {
@@ -263,7 +263,7 @@ test("no shipped script revokes an object URL right after click()", () => {
   }
 });
 
-// H3.2: the QR export waits for gzip (and the QR library). A booking or a
+// The QR export waits for gzip (and the QR library). A booking or a
 // wallet switch meanwhile clears the export — the build in flight must not
 // draw the old state afterwards (a bearer credential, on anna's page as max's).
 function gateGzip(w) {
@@ -289,7 +289,7 @@ async function exportUser(w, url) {
   return { userId: r.remote.userId, drinks: r.remote.events.filter((e) => e.t === "d").length };
 }
 
-test("H3.2: a booking during the QR build: the old state is not drawn", async () => {
+test("a booking during the QR build: the old state is not drawn", async () => {
   const { seedOpen } = require("./wallet-page");
   const w = await bootWalletPage({ hash: "max", seed: seedOpen(1) });
   const doc = w.document;
@@ -307,7 +307,7 @@ test("H3.2: a booking during the QR build: the old state is not drawn", async ()
   assert.equal(doc.getElementById("export-url").value, "");
 });
 
-test("H3.2: a wallet switch during the QR build: anna's page shows no QR of max", async () => {
+test("a wallet switch during the QR build: anna's page shows no QR of max", async () => {
   const { flushHashChanges } = require("./wallet-page");
   const w = await bootWalletPage({ hash: "max", seed: (e) => {
     const S = e.dbWalletStorage;

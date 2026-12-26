@@ -59,7 +59,7 @@
       return makeUniqueUserId("user-" + randomId());
     }
     // A reserved name maps to "user-<name>" for good, so typing "theme"
-    // again opens that wallet instead of making user-theme-2, -3, … (H5.2).
+    // again opens that wallet instead of making user-theme-2, -3, …
     if (isReservedHashPrefix(raw) || isReservedStorageKey(STORAGE_PREFIX + raw)) {
       return "user-" + raw;
     }
@@ -230,7 +230,7 @@
 
   // Highest seq already used by a device across the wallet's events. Shared by
   // ensureDeviceSeq and nextEventId so both agree on where the next id starts.
-  // Seqs from EDIT_SEQ_LIMIT up do not count (H2.1): a migrated v1 id whose
+  // Seqs from EDIT_SEQ_LIMIT up do not count: a migrated v1 id whose
   // prefix is this device's key, or a crafted import near 2^53, where seq + 1
   // would no longer change and every booking would get the same id.
   function maxSeqForDevice(wallet, deviceKey) {
@@ -269,10 +269,10 @@
   }
 
   // The tombstone of a delete/undo: `refId` is the entry's root id. Its ts
-  // counts nowhere (P5.5: the fold ignores the order of tombstones, undo
+  // counts nowhere (the fold ignores the order of tombstones, undo
   // finds the newest own event by seq), so it is simply now.
   // opts.rowDelete marks the tombstone of a deleted history row (`del: 1`):
-  // the next undo asks only after such a deletion, not after an undo (H3.5).
+  // the next undo asks only after such a deletion, not after an undo.
   // The mark is local — the codec writes only id/t/ref/ts and the import
   // whitelist drops it — so it matters only for this device's own events.
   function buildTombstoneEvent(wallet, refId, opts) {
@@ -335,11 +335,11 @@
     if (!target || typeof target.id !== "string" || !target.id) return null;
 
     // afterDeletion = the last appended event was a real DELETE: a tombstone
-    // with the local row-delete mark (an undo's tombstone has none, H3.5) that
+    // with the local row-delete mark (an undo's tombstone has none) that
     // is neither itself neutralized nor a neutralizer (a tombstone-of-a-
     // tombstone, i.e. an undo-of-delete — its ref names a neutralized tombstone).
     // "Last appended" is this device's newest event (the highest own seq), not
-    // the end of the canonical order: since P5.4 another device's event of the
+    // the end of the canonical order: another device's event of the
     // same minute may sort after a local tombstone. Without an own event, the
     // end of the order.
     const lastAppended = lastOwnEvent(sorted) || sorted[sorted.length - 1];
@@ -472,7 +472,7 @@
     };
 
     // The largest valid Date (8.64e15 ms): a ts above it is as corrupt as a
-    // negative one and made the codec's varint writer throw too (H2.3).
+    // negative one and made the codec's varint writer throw too.
     const validTs = (v) => Number.isFinite(v) && v >= 0 && v <= MAX_TS;
     if (typeof ev.ts !== "number" || !validTs(ev.ts)) {
       const parsedTs =
@@ -486,7 +486,7 @@
       patch("ts", validTs(parsedTs) ? parsedTs : 0);
     }
 
-    // The local row-delete mark (H3.5) exists only on a tombstone.
+    // The local row-delete mark exists only on a tombstone.
     if (ev.del !== undefined && !(ev.t === "x" && ev.del === 1)) patch("del", undefined);
 
     if (ev.t === "p") {
@@ -514,7 +514,7 @@
     return out;
   }
 
-  // M1: a v1 wallet (v < 2 or any non-compact event id) is migrated silently
+  // A v1 wallet (v < 2 or any non-compact event id) is migrated silently
   // when it is read — no dialog. Returns the migrated { v, events } as fresh
   // copies (the input is never touched, a failed migration changes nothing),
   // or null when nothing needs migrating or migration.js is missing.
@@ -554,7 +554,7 @@
   // legacy record without one) → the event ids they were loaded with. Kept
   // off the object so it never persists. Two tabs loading such a wallet mint
   // different walletIds; the first save wins and the other adopts it in
-  // saveWallet instead of tripping the stale-tab guard (P1.9) — but only
+  // saveWallet instead of tripping the stale-tab guard — but only
   // while the stored log still holds every event it was loaded with
   // (append-only: a normal save never drops events, a reset/re-create does).
   // Cleared by the first successful save.
@@ -584,7 +584,7 @@
     }
     // A stored value that is no wallet object ("5", "true", an array) counts
     // like unreadable JSON: an empty wallet. A number made the code below
-    // throw, and an array lost every booking in JSON.stringify (H6.1).
+    // throw, and an array lost every booking in JSON.stringify.
     const parsed = hasParsedOverride ? parsedOverride : safeParse(raw);
     const obj = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
     if (!Array.isArray(obj.events)) obj.events = [];
@@ -595,7 +595,7 @@
     if (!obj.seq || typeof obj.seq !== "object") obj.seq = {};
     obj.userId = userId;
     obj.events = normalizeEvents(obj.events);
-    // M1: migrate in memory only. Reading never writes (the start page
+    // Migrate in memory only. Reading never writes (the start page
     // lists every wallet through here; a failed write there would only
     // raise the storage banner); the next save stores the migrated wallet —
     // wallet.html saves right after its boot. Until then the stored v1
@@ -678,7 +678,7 @@
   // (the higher `updatedAt`), a tie stays local (this tab's own edit, saved in
   // the millisecond of the copy it replaced). Used to reconcile with a
   // concurrent tab's persisted copy: a stale tab must neither drop a code the
-  // other tab created nor bring back a key it rotated (H2.2) — the revoked QR
+  // other tab created nor bring back a key it rotated — the revoked QR
   // would book again.
   function unionCodesById(localArr, persistedArr) {
     const local = Array.isArray(localArr) ? localArr : [];
@@ -745,7 +745,7 @@
       codesApi.ensureWalletActionCodes(wallet);
     }
     // Global codes: scope "global", no key. Also repairs codes stored by an
-    // import before P1.3 (invented key, scope dropped).
+    // import before 2026-11-10 (invented key, scope dropped).
     if (
       Array.isArray(wallet.globalActionCodes) &&
       codesApi &&
@@ -802,8 +802,8 @@
   let hasShownWalletReplacedError = false;
 
   // Why the last saveWallet call refused: "reserved" (userId collides with an
-  // internal key), "replaced" (walletId changed in another tab, P1.9),
-  // "removed" (deleted in another tab, H3.7), "quota"
+  // internal key), "replaced" (walletId changed in another tab),
+  // "removed" (deleted in another tab), "quota"
   // (the write itself failed), or null after a successful save. Callers that
   // report the failure themselves (import) pick their message by it.
   let lastSaveError = null;
@@ -812,10 +812,10 @@
     return lastSaveError;
   }
 
-  // Wallets this page saw deleted in another tab (H3.7). While the record
+  // Wallets this page saw deleted in another tab. While the record
   // stays gone, a save of such a wallet is refused: the stale page would
   // re-create it empty under a new walletId. A wallet created anew elsewhere
-  // has another walletId, so the stale-tab guard (P1.9) takes over then.
+  // has another walletId, so the stale-tab guard takes over then.
   const removedElsewhere = new Set();
 
   function markRemovedElsewhere(userId) {
@@ -829,7 +829,7 @@
     );
   }
 
-  // P1.9 in the status line: the stale tab can only reload, so offer that.
+  // The stale tab can only reload, so offer that.
   function notifyWalletReplaced() {
     helpers.notify(WALLET_REPLACED_MESSAGE, {
       kind: "error",
@@ -838,7 +838,7 @@
     });
   }
 
-  // O3.3: the reconcile with another tab's copy re-applies the caps (10 codes
+  // The reconcile with another tab's copy re-applies the caps (10 codes
   // per list, 6 devices); what that drops is reported once per save.
   function trimNotice(trimmed) {
     const parts = [];

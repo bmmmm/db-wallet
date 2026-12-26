@@ -1,7 +1,7 @@
-// P5.2: dead and duplicated code. One list of reserved hash prefixes
+// One list of reserved hash prefixes
 // (wallet-helpers.js), one user-id normalizer (with its 64-char cap), one
 // reading of an `acg:` payload, and import-preview.js loads after the modules
-// it uses on every page (its load-order fallbacks are gone).
+// it uses on every page.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");

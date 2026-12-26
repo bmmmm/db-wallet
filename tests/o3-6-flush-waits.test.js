@@ -1,4 +1,4 @@
-// O3.6: flushHashChanges waits for the hashchange handlers themselves, not for
+// flushHashChanges waits for the hashchange handlers themselves, not for
 // a few quiet timer turns — a handler slower than that window (load peak) must
 // still be finished when the helper returns.
 const test = require("node:test");

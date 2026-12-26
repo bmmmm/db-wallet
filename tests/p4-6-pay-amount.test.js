@@ -1,8 +1,8 @@
-// P4.6: "heute bezahlen" settles every open drink, not today's — the button
+// The pay button settles every open drink, not today's: it
 // says "Alle N offenen bezahlen" and is disabled at 0. Enter in the amount
-// field books. E5: at most 99 drinks per booking (field max), a confirm from
-// 20, credit at most 999; edits keep the same limits. P4.9 for this block:
-// opening "Bezahlen" puts the focus on the first usable option.
+// field books. At most 99 drinks per booking (field max), a confirm from
+// 20, credit at most 999; edits keep the same limits. Opening
+// "Bezahlen" puts the focus on the first usable option.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
@@ -150,7 +150,7 @@ test("editing keeps the limits: drinks 99, credit 999", () => {
   assert.equal(wallet.events.length, 3);
 });
 
-// H5.1: the amount field takes whole positive numbers only, like the edit
+// The amount field takes whole positive numbers only, like the edit
 // form and the credit form (parseCount). "0", "-5", "1e2" booked 1 and "2.5"
 // booked 2 without a word.
 test("the amount field refuses what is not a whole positive number", async () => {

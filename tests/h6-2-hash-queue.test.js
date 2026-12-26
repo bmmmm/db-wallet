@@ -1,4 +1,4 @@
-// H6.2 (from "Offen geblieben"): a hash change while an import still
+// A hash change while an import still
 // decompresses was dropped (handlingHash): a wallet link or a scanned acg:
 // code in that moment did nothing, without a word. The newest one now runs
 // after the import.

@@ -1,4 +1,4 @@
-// P1.3: global action codes survive the import (plan Anhang A4).
+// Global action codes survive the import.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { makeEnv } = require("./harness");
@@ -18,7 +18,7 @@ function seedGlobal(S) {
   return wallet;
 }
 
-test("A4: scope survives export -> import on a second device and back", () => {
+test("scope survives export -> import on a second device and back", () => {
   const a = makeEnv({ deviceKey: "devA" });
   const b = makeEnv({ deviceKey: "devB" });
   const wallet = seedGlobal(a.dbWalletStorage);
@@ -40,7 +40,7 @@ test("A4: scope survives export -> import on a second device and back", () => {
   assert.equal(builtA.wallet.globalActionCodes[0].id, "global:x1");
 });
 
-test("A4: two exports of the same wallet are byte-identical", () => {
+test("two exports of the same wallet are byte-identical", () => {
   const a = makeEnv({ deviceKey: "devA" });
   const wallet = seedGlobal(a.dbWalletStorage);
   const I = a.dbWalletImportV2;

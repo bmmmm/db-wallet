@@ -1,5 +1,5 @@
 (function () {
-  // Device symbol picker in the wallet header (P4.7). Collapsed it is one
+  // Device symbol picker in the wallet header. Collapsed it is one
   // labelled button ("Gerät: L" or "Gerät: wählen"); expanded it shows what
   // the symbol is for, the device id, and the six symbols as a pressed-state
   // group. The explanation is visible text, not a title tooltip (touch

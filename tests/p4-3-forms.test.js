@@ -1,8 +1,8 @@
-// P4.3: credit is an inline form (type="number", max 999) instead of
+// Credit is an inline form (type="number", max 999) instead of
 // prompt(); confirmations go through one shared <dialog> (#confirm-dialog,
 // dbWalletHelpers.confirmDialog → Promise<boolean>), with window.confirm as
 // the fallback where the page has no dialog. The edit form lives in the
-// history rows (p4-4). P4.9 for these blocks: the form and the dialog move
+// history rows (p4-4). The form and the dialog move
 // the focus in and give it back.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -44,7 +44,7 @@ test("wallet.html: credit form and confirm dialog; no prompt() in the booking fl
   );
   const actions = read("wallet-actions.js");
   assert.doesNotMatch(actions, /prompt\(|dialogPrompt/);
-  // M1: the v1 → v2 migration choice is gone too (silent on load).
+  // No v1 → v2 migration choice either (silent on load).
   assert.doesNotMatch(read("wallet-ui.js"), /prompt\(/);
   // Hidden until opened (CSP: no inline style in the markup).
   assert.match(read("style.css"), /#credit-form\s*\{\s*display:\s*none;/);
@@ -264,7 +264,7 @@ test("deleting a row that another tab deleted meanwhile writes nothing", async (
   assert.equal(findAll($(w, "history-list"), (el) => el.classList.contains("history-row")).length, 0);
 });
 
-// H3.1: a question, the pay options and the credit form belong to the wallet
+// A question, the pay options and the credit form belong to the wallet
 // they were opened on — a switch in the same tab drops them.
 function seedMaxAnna(e) {
   const S = e.dbWalletStorage;
@@ -274,7 +274,7 @@ function seedMaxAnna(e) {
   }
 }
 
-test("H3.1: a question open on max does not book on anna after a switch", async () => {
+test("a question open on max does not book on anna after a switch", async () => {
   const { flushHashChanges } = require("./wallet-page");
   const w = await bootWalletPage({ hash: "max", seed: seedMaxAnna });
   const { dlg, shown } = fakeDialog(w);
@@ -293,7 +293,7 @@ test("H3.1: a question open on max does not book on anna after a switch", async 
   assert.deepEqual(plain(S.loadWallet("max").events.map((e) => e.n)), [2], "max unchanged");
 });
 
-test("H3.1: bookDrink refuses when another wallet opened during its question", async () => {
+test("bookDrink refuses when another wallet opened during its question", async () => {
   const { makeActionsCtx } = require("./actions-ctx");
   const w = makeEnv({ deviceKey: "devA" });
   const S = w.dbWalletStorage;
@@ -312,7 +312,7 @@ test("H3.1: bookDrink refuses when another wallet opened during its question", a
   assert.equal(S.loadWallet("anna").events.length, 0);
 });
 
-test("H3.1: a switch closes the pay options and the credit form, the amount is 1 again", async () => {
+test("a switch closes the pay options and the credit form, the amount is 1 again", async () => {
   const { flushHashChanges } = require("./wallet-page");
   const w = await bootWalletPage({ hash: "max", seed: seedMaxAnna });
   $(w, "amount").value = "5";

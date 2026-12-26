@@ -1,8 +1,8 @@
-// P2.6: stragglers from P1.6/P1.9/P2.1.
+// Reset and import when a save fails or another tab is ahead.
 //  - resetWallet must not treat a failed save as a done reset (the stored
 //    wallet must survive, the tab keeps the old state, one clear message).
 //  - Two tabs that each mint a fresh walletId for a never-saved wallet must
-//    not trip the P1.9 stale-tab guard against each other.
+//    not trip the stale-tab guard against each other.
 //  - index.html: a declined import prompt drops the hash without a new
 //    history entry.
 const test = require("node:test");

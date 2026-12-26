@@ -1,4 +1,4 @@
-// O3.5: the export QR is sized from the measured width of #qr-box (not from
+// The export QR is sized from the measured width of #qr-box (not from
 // innerWidth - 48), so on a narrow phone the canvas is never squeezed by
 // `max-width: 100%` and every module stays an integer number of device
 // pixels. A resize (rotation) redraws the shown code.

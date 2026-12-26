@@ -24,7 +24,7 @@ function makeActionsCtx(w, wallet, opts = {}) {
     refreshActionCodesUi() {},
     onStateChanged() {},
     dialogAlert: (m) => state.alerts.push(String(m)),
-    // Status-line notices (P4.1): { text, action } with action = the label.
+    // Status-line notices: { text, action } with action = the label.
     notify: (m, o) =>
       state.notices.push({ text: String(m), action: o && o.action ? o.action.label : null, run: o && o.action ? o.action.run : null }),
     dialogConfirm: (m) => {

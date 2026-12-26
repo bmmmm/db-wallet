@@ -1,4 +1,4 @@
-// Fixes from the data-core cleanup (C1): undo's pay swing over an edit chain,
+// Data core: undo's pay swing over an edit chain,
 // reset and a foreign localStorage key, the default label of an edited code,
 // the storage banner after a second kind of save failure.
 const test = require("node:test");
@@ -219,7 +219,7 @@ test("global code amounts clamp to 1..100 (junk = 1) wherever a code is built or
   assert.equal(stored[0].label, "Guthaben +1");
   const wallet = w.dbWalletStorage.loadWallet("anna");
   const g = AC.createActionCode(wallet, { scope: "global", type: "d", amount: "7", label: "" });
-  // An edit over the limit is refused, not clamped (E10/H4.2).
+  // An edit over the limit is refused, not clamped.
   assert.match(AC.editActionCode(g.wallet, g.code.id, { type: "d", amount: "250", label: "" }).error, /99/);
   const edited = AC.editActionCode(g.wallet, g.code.id, { type: "g", amount: "100", label: "" });
   assert.equal(edited.code.amount, 100);
@@ -243,7 +243,7 @@ test("drawQrToCanvas returns the QrCode it drew (also without a 2d context)", ()
   assert.equal(H.drawQrToCanvas(bare, "abc", { scale: 2 }).size, bare.width / 2 - 8);
 });
 
-// H3.5: an undo's tombstone is not a deletion — only a row delete makes the
+// An undo's tombstone is not a deletion — only a row delete makes the
 // next undo ask. The mark is local (survives a reload, never exported).
 test("undo after undo asks nothing; undo after a row delete asks once", () => {
   const w = makeEnv({ deviceKey: "devA" });

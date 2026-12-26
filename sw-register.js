@@ -13,7 +13,7 @@
   const UPDATE_TEXT = "Neue Version verfügbar.";
   const UPDATE_LABEL = "Neu laden";
 
-  // P5.3: the notice goes to the page's status line (sticky, with a reload
+  // The notice goes to the page's status line (sticky, with a reload
   // button). Only index.html and wallet.html load this script; both have the
   // line and load wallet-helpers.js first. A later notice may replace it —
   // the new version is active already, the next page load gets it anyway.

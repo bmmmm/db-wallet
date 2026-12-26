@@ -73,7 +73,7 @@
     return api && typeof api.getStoredTheme === "function" ? api.getStoredTheme() : null;
   }
 
-  // P4.5: the JSON backup offered before a delete — the same file as
+  // The JSON backup offered before a delete — the same file as
   // wallet.html's "Als JSON herunterladen"; "JSON importieren" reads it back.
   function downloadBackup(userId) {
     const wallet = getAllWallets()[userId];
@@ -167,8 +167,8 @@
     window.location.href = helpers.pageHref("wallet.html", userId);
   }
 
-  // A card's "Öffnen": the list may be out of date (deleted in another tab,
-  // H3.7), and wallet.html would create the missing name anew, empty.
+  // A card's "Öffnen": the list may be out of date (deleted in another
+  // tab), and wallet.html would create the missing name anew, empty.
   function openListedUser(userId) {
     if (!userIdExists(userId)) {
       renderExistingUsers();
@@ -183,7 +183,7 @@
   // a wallet came or went (a booking elsewhere keeps the focus where it is).
   let renderedUserIds = null;
 
-  // P4.5: the wallets on this device, above the "open or create" field.
+  // The wallets on this device, above the "open or create" field.
   // "Öffnen" and "Löschen" sit apart, "Löschen" in --danger.
   function renderExistingUsers() {
     const container = document.getElementById("existing-users");
@@ -330,7 +330,7 @@
     }
 
     if (!(await helpers.confirmDialog(msg, { okLabel: "Öffnen" }))) {
-      // Decision I1: drop the declined link. Replace it in place — assigning
+      // Drop the declined link. Replace it in place — assigning
       // location.hash would leave the #i2:/#ac: entry in the session history.
       if (
         !(typeof helpers.replaceHashSilently === "function" && helpers.replaceHashSilently(""))
@@ -344,7 +344,7 @@
     return true;
   }
 
-  // P4.5: what "Weiter" does with the typed name. An existing name opens that
+  // What "Weiter" does with the typed name. An existing name opens that
   // wallet (it used to create "peter-2" without a word); umlauts are spelled
   // out ("Jörg" → "joerg"); an empty or unusable name gets a random one.
   function resolveStartTarget(raw) {
@@ -380,7 +380,7 @@
     openUser(userId);
   }
 
-  // P4.8: a pasted link from another device (the installed app has its own
+  // A pasted link from another device (the installed app has its own
   // storage, so a scanned QR may have opened the browser instead). Only the
   // part after "#" counts — the host may differ — and wallet.html's router
   // takes it from there, like an opened link.
@@ -391,7 +391,7 @@
     if (i >= 0) return s.slice(i + 1);
     // Some apps hand the link on with the "#" percent-encoded, often the
     // whole link (encodeURIComponent: "%23i2%3A…"), so the rest is decoded
-    // too (H5.6). A broken encoding stays as pasted.
+    // too. A broken encoding stays as pasted.
     const j = s.toLowerCase().indexOf("%23");
     if (j < 0) return s;
     const rest = s.slice(j + 3);
@@ -446,7 +446,7 @@
         // Built once for the dialog header, and again after the dialog: the
         // stored state may change while it is open (another tab books or
         // resets this wallet), and a wallet built before would then merge
-        // stale data or hit the P1.9 save lock.
+        // stale data or hit the stale-tab guard.
         const build = () => {
           const built = buildImportedWallet(remote);
           const id = built && typeof built.userId === "string" ? built.userId : "";
@@ -664,7 +664,7 @@
       themeApi.initThemeSelector();
     }
 
-    // Another tab added or deleted a wallet: the list follows (H3.7).
+    // Another tab added or deleted a wallet: the list follows.
     window.addEventListener("storage", (e) => {
       if (e && e.key !== null && !String(e.key).startsWith(STORAGE_PREFIX)) return;
       if (sortedUserIds().join("\n") !== renderedUserIds) renderExistingUsers();

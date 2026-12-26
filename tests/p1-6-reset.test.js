@@ -1,4 +1,4 @@
-// P1.6: reset never re-issues an old event id; reset = new wallet (E2).
+// Reset never re-issues an old event id; reset = new wallet.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { makeEnv } = require("./harness");
@@ -17,7 +17,7 @@ function bookTwoAndReset(w) {
   return { before, oldWalletId, oldExport, state };
 }
 
-test("A6: the first booking after reset reuses no earlier id", () => {
+test("the first booking after reset reuses no earlier id", () => {
   const w = makeEnv({ deviceKey: "devA" });
   const S = w.dbWalletStorage;
   const { before, state } = bookTwoAndReset(w);
@@ -55,9 +55,9 @@ test("reset keeps the userId and clears codes (baseline)", () => {
   assert.equal(w.dbWalletStorage.loadWallet("dora").events.length, 0);
 });
 
-// H2.6: a second tab booked meanwhile — the reset tab's in-memory counter is
+// A second tab booked meanwhile — the reset tab's in-memory counter is
 // behind the stored log. The first id after the reset lies above all of them.
-test("H2.6: reset in a stale tab carries the counter of the stored log", () => {
+test("reset in a stale tab carries the counter of the stored log", () => {
   const { makeStorage, persisted } = require("./harness");
   const storage = makeStorage();
   const a = makeEnv({ storage, deviceKey: "devA" });

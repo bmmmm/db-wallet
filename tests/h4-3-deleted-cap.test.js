@@ -1,4 +1,4 @@
-// H4.3 (E11): the deletion list of action codes keeps every entry locally (up
+// The deletion list of action codes keeps every entry locally (up
 // to 1000, a guard against crafted imports) and in the JSON backup; only the
 // QR codec's "dc" block carries the newest 50. Before, the list itself was cut
 // to 50, so after 50 more deletions an old copy brought a deleted code back,

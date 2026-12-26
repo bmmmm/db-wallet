@@ -1,4 +1,4 @@
-// P2.5: when the export no longer fits a version-40 QR, the compact i2: link
+// When the export no longer fits a version-40 QR, the compact i2: link
 // is offered in the link field instead of being thrown away.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -33,7 +33,7 @@ test("700 events: QR too large, export offers a working i2: link", async () => {
   assert.equal(doc.getElementById("qr-box").style.display, "none", "no QR rendered");
   assert.ok(linkField.value.startsWith(BASE + "#i2:"), linkField.value.slice(0, 80));
   assert.equal(linkField.style.display, "block");
-  // P4.1: the explanation is a sticky status notice, not an alert.
+  // The explanation is a sticky status notice, not an alert.
   assert.deepEqual(plain(w._alerts), []);
   assert.match(doc.getElementById("status-text").textContent, /kompakte/);
   assert.ok(doc.getElementById("status-line").classList.contains("is-visible"));

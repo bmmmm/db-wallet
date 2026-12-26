@@ -92,7 +92,7 @@
     return ok;
   }
 
-  // O3.4: the shared link is a bearer credential — it carries the whole event
+  // The shared link is a bearer credential — it carries the whole event
   // log, the userId and the action-code keys, unencrypted. The first "Teilen"
   // on a device says so in the status line and shares only from its button
   // (a fresh tap, so the share sheet still has its user activation).
@@ -136,7 +136,7 @@
   }
 
   // Counts export builds: clear() and every new build raise it, and a build
-  // whose number is no longer current drops its result (H3.2). It waits for
+  // whose number is no longer current drops its result. It waits for
   // the QR library and gzip — a booking or a wallet switch meanwhile would
   // otherwise get the old state drawn (a bearer credential).
   let exportGen = 0;
@@ -171,9 +171,9 @@
   }
 
   // Width (CSS px) the QR may take: the content box of #qr-box, measured
-  // while it is shown. The old estimate (innerWidth - 48) missed the panel
-  // padding, so on a 360 px phone `max-width: 100%` squeezed the canvas and
-  // the modules left the device-pixel grid (O3.5). 1 px of slack absorbs the
+  // while it is shown: an estimate that misses the panel padding lets
+  // `max-width: 100%` squeeze the canvas on a narrow phone, and the modules
+  // leave the device-pixel grid. 1 px of slack absorbs the
   // rounding of clientWidth.
   function qrAvailableCssWidth() {
     const box = refs && refs.qrBox;
@@ -278,7 +278,7 @@
   // No QR, but the compact i2: link is already built and works as a link —
   // offer it in the link field instead of throwing it away. Either the data
   // no longer fits a version-40 QR (roughly 560 entries, about 475 with 10 %
-  // deletions since the compact tombstones of P5.5; P2.5), or qrcodegen.js
+  // deletions), or qrcodegen.js
   // did not load.
   function showCompactLinkInstead(url, reason, notifyOpts) {
     if (!refs || !refs.elExportUrl) return;
@@ -294,7 +294,7 @@
     clearQr();
     const gen = ++exportGen;
     const stale = () => gen !== exportGen;
-    // qrcodegen.js loads on first use (P5.6). A failed load leaves the
+    // qrcodegen.js loads on first use. A failed load leaves the
     // library missing; drawExportQr then reports it below.
     try {
       await helpers.loadQrLibrary();

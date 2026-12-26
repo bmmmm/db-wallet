@@ -1,11 +1,11 @@
-// P1.2: deletion model for action codes (plan Anhang A1).
+// Deletion model for action codes.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { makeEnv } = require("./harness");
 const { makeFakeDocument, button, card } = require("./fake-dom");
 
 
-test("A1: deleting a local action code sticks after reload", () => {
+test("deleting a local action code sticks after reload", () => {
   const w = makeEnv({ deviceKey: "devA" });
   const S = w.dbWalletStorage;
   const AC = w.dbWalletActionCodes;
@@ -21,7 +21,7 @@ test("A1: deleting a local action code sticks after reload", () => {
   assert.ok(!loaded.actionCodes.some((c) => c.id === del));
 });
 
-test("A1: deleting a global action code sticks after reload", () => {
+test("deleting a global action code sticks after reload", () => {
   const w = makeEnv({ deviceKey: "devA" });
   const S = w.dbWalletStorage;
   const AC = w.dbWalletActionCodes;
@@ -64,7 +64,7 @@ test("delete, then import an export that still has the code: stays deleted", () 
   assert.equal((loaded.globalActionCodes || []).length, 0);
 });
 
-// E11/H4.3: the stored list keeps them all (up to 1000, tests/h4-3-deleted-cap);
+// The stored list keeps them all (up to 1000, tests/h4-3-deleted-cap);
 // only the QR codec's dc block carries the newest 50.
 test("deletion list keeps more than 50 entries when stored", () => {
   const w = makeEnv({ deviceKey: "devA" });

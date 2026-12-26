@@ -1,4 +1,4 @@
-// O4 (E4): the deletion list of action codes (wallet.deletedActionCodes,
+// The deletion list of action codes (wallet.deletedActionCodes,
 // id -> deletedAt) travels in the export as codec block "dc" (after "gc",
 // before "ck") and in the JSON export. An import unions both lists and then
 // filters the codes, so a code deleted on device A is gone on device B after

@@ -66,7 +66,7 @@
     return ctx.persistWallet(result.wallet) === false ? "failed" : "saved";
   }
 
-  // E10/H4.2: refuses an amount the code may not book (focus on the field,
+  // Refuses an amount the code may not book (focus on the field,
   // the message in the status line) and asks once from 20 drinks — only when
   // the amount is new (`unchanged` skips it, e.g. a label edit). true/false
   // right away, a Promise of it only while the question is open — a save
@@ -219,7 +219,7 @@
       autoLabel = nextDefault;
     }
 
-    // The field's max follows scope and type (E10/H4.2); a typed value over
+    // The field's max follows scope and type; a typed value over
     // it stays as typed — Speichern refuses it with a message.
     function updateAmountLimit() {
       amountInput.max = String(codeAmountMax(scopeToggle.getScope(), typeToggle.getType()));
@@ -296,7 +296,7 @@
           amount: amountInput.value,
           label: labelInput.value,
         });
-        // A failed save keeps the form with what was typed (H3.4).
+        // A failed save keeps the form with what was typed.
         if (commit(ctx, result) === "failed") return;
         ctx.createOpen = false;
         // On the new card (falls back to "Neuer Action Code" without one).
@@ -334,7 +334,7 @@
           label: labelInput.value,
         });
         // A failed save keeps the form with what was typed; saveWallet has
-        // shown the error (H3.4).
+        // shown the error.
         if (commit(ctx, result) === "failed") return;
         ctx.editingId = "";
         // Deleted in another tab meanwhile: the save keeps it deleted
@@ -374,7 +374,7 @@
     btnConfirm.addEventListener("click", () => {
       const walletNow = ctx.getWallet();
       if (!walletNow) return;
-      // A failed save keeps the question open (H3.4).
+      // A failed save keeps the question open.
       if (commit(ctx, deleteActionCode(walletNow, code.id)) === "failed") return;
       ctx.pendingDeleteId = "";
       ctx.pendingFocus = { what: "add" };
@@ -548,7 +548,7 @@
     job.canvas.hidden = true;
   }
 
-  // P5.6: the QR cards of the latest render are drawn only while the panel is
+  // The QR cards of the latest render are drawn only while the panel is
   // open — a closed <details> needs no canvases, and qrcodegen.js loads on
   // first use (helpers.loadQrLibrary). Opening the panel draws the queue; a
   // re-render replaces it, so a pending draw of an older render is dropped.

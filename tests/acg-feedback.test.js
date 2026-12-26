@@ -138,10 +138,10 @@ test("valid acg: on a cold start with full storage: the error, nothing booked", 
   assert.equal(w.dbWalletStorage.loadWallet("anna").events.length, 0);
 });
 
-// H3.3: every branch of an acg: apply takes the code out of the address bar —
+// Every branch of an acg: apply takes the code out of the address bar —
 // a hash left there turns the same link dead (no hashchange) and a reload asks
 // again.
-test("H3.3: a second tap on the same acg: link within the dup window: the hash goes", async () => {
+test("a second tap on the same acg: link within the dup window: the hash goes", async () => {
   const w = await boot({ hash: "anna", seed: seedWallets("anna") });
   const acg = w.dbWalletActionCodes.encodeGlobalActionHash({ v: 1, t: "g", n: 5, l: "Fünf" });
   w.location.hash = acg;
@@ -154,7 +154,7 @@ test("H3.3: a second tap on the same acg: link within the dup window: the hash g
   assert.match(status(w).text, /schon/);
 });
 
-test("H3.3: an acg: whose save fails: the hash goes, the error stays", async () => {
+test("an acg: whose save fails: the hash goes, the error stays", async () => {
   const w = await boot({ hash: "anna", seed: seedWallets("anna") });
   w.localStorage.quota = 10;
   w.location.hash = w.dbWalletActionCodes.encodeGlobalActionHash({ v: 1, t: "d", n: 2 });

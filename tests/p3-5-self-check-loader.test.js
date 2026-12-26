@@ -1,4 +1,4 @@
-// P3.5: wallet.html no longer loads the 75 KB self-check.js on every visit; a
+// wallet.html no longer loads the 75 KB self-check.js on every visit; a
 // stub (self-check-loader.js) offers dbWalletSelfCheck.run(), injects
 // self-check.js on first use and forwards the result. Load errors surface as
 // a rejected promise with a clear message. Both files stay precached.

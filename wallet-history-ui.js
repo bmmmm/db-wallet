@@ -2,7 +2,7 @@
   const summaryApi = window.dbWalletSummary || null;
   if (!summaryApi) return;
 
-  // P4.4: "Historie" renders this many rows per step; "Ältere anzeigen" adds
+  // "Historie" renders this many rows per step; "Ältere anzeigen" adds
   // the next step (a long log stays a cheap DOM write).
   const LIST_STEP = 200;
 
@@ -348,7 +348,7 @@
       } else if (historyMode === "log") {
         if (refs.elHistoryList) renderList(summary);
       } else if (historyMode === "raw") {
-        // No cache (H5.4): a device pick, the sync line's "passt" and an
+        // No cache: a device pick, the sync line's "passt" and an
         // export save the wallet too, and a cached text kept the old state.
         refs.elHistory.textContent = JSON.stringify(wallet, null, 2);
       }
@@ -357,11 +357,11 @@
       }
     },
     // The raw view shows the wallet as saved: a save outside a booking (a
-    // device pick, the sync line's "passt", an export) re-renders it (H5.4).
+    // device pick, the sync line's "passt", an export) re-renders it.
     refreshRaw() {
       if (historyMode === "raw") window.dbWalletHistoryUI.render();
     },
-    // Another wallet opens in this tab (H3.1): an open edit form, a focus to
+    // Another wallet opens in this tab: an open edit form, a focus to
     // restore and the length of the list belonged to the old one — ids repeat
     // across wallets on one device (devA.1).
     reset() {

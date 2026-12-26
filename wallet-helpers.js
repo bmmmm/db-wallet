@@ -10,8 +10,8 @@
   // and every input path; above it the codec's varint writer would throw and
   // brick every export.
   const MAX_EVENT_AMOUNT = 1000000000;
-  // E5/E10: the most one booking may carry — by hand (wallet-actions.js) and by
-  // an action code (action-codes.js, H4.2); a drink booking from 20 on asks
+  // The most one booking may carry — by hand (wallet-actions.js) and by
+  // an action code (action-codes.js); a drink booking from 20 on asks
   // first. wallet.html's amount field has max="99".
   const BOOKING_LIMITS = Object.freeze({ drinkMax: 99, creditMax: 999, drinkConfirmFrom: 20 });
 
@@ -246,7 +246,7 @@
     return e && typeof e.id === "string" ? e.id : "";
   }
 
-  // Canonical full-event comparator (P5.4), the same on every device: the
+  // Canonical full-event comparator, the same on every device: the
   // minute, then the entry's root id, then the event's own id. The QR export
   // keeps only the minute (an imported event's sub-minute time is its payload
   // position), so milliseconds must not decide the order — within a minute the
@@ -273,7 +273,7 @@
   // The edit order of one id: its parsed compact id, or null for a non-compact
   // id or a seq from EDIT_SEQ_LIMIT up. Decided by the id alone, never by `oid`:
   // the binary codec does not carry `oid`, so another device must reach the
-  // same order without it (H2.1). A migrated id below the limit (a hash53 there,
+  // same order without it. A migrated id below the limit (a hash53 there,
   // one in 8192) ranks by its seq — alike on every device.
   function editOrderOf(e) {
     if (!e) return null;
@@ -356,7 +356,7 @@
     return RESERVED_HASH_PREFIXES.some((p) => s.startsWith(p));
   }
 
-  // German letters spelled out (P4.5: "Jörg" became "jrg"); other accents
+  // German letters spelled out ("Jörg" → "joerg"); other accents
   // lose their mark below ("é" → "e").
   const TRANSLITERATE = { "ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss" };
 
@@ -410,7 +410,7 @@
     return false;
   }
 
-  // qrcodegen.js (35 KB) is loaded on first use (P5.6), not by the page: only
+  // qrcodegen.js (35 KB) is loaded on first use, not by the page: only
   // the export QR and an open action-code panel need it. Resolves with
   // window.qrcodegen; a failed load rejects with "QR library missing" and a
   // later call tries again. The file stays in the SW precache (offline).
@@ -568,7 +568,7 @@
     });
   }
 
-  // --- Status line (P4.1) ----------------------------------------------------
+  // --- Status line ----------------------------------------------------
   // One line per page (#status-line; #status-text is the role="status" live
   // region) takes the success and error notices that used to be alert()s.
   // opts: kind "ok" | "error", action { label, run } (one button), sticky
@@ -671,18 +671,18 @@
     return true;
   }
 
-  // P4.3: the one confirmation dialog (#confirm-dialog on wallet.html) —
+  // The one confirmation dialog (#confirm-dialog on wallet.html) —
   // resolves true for the OK button, false for Abbrechen or Escape (the
   // browser's "cancel", then "close"). The focus goes back to where it was.
   // Without the dialog (or without showModal) it asks window.confirm.
   // opts: okLabel (default "OK"), cancelLabel ("Abbrechen"), danger (red OK,
-  // the focus starts on Abbrechen), extra {label, run} (P4.5: a third button,
+  // the focus starts on Abbrechen), extra {label, run} (a third button,
   // #confirm-extra, that runs `run` and keeps the question open — e.g. "save
   // a backup first"; a string returned by `run` becomes its new label).
   let confirmPending = null;
 
   // Drops an open question as declined (a wallet switch: the question was
-  // about the wallet that was open, H3.1).
+  // about the wallet that was open).
   function cancelConfirm() {
     if (confirmPending) confirmPending(false);
   }

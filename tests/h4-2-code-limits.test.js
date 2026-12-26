@@ -1,4 +1,4 @@
-// H4.2 (E10): an action code never books more than a booking by hand allows
+// An action code never books more than a booking by hand allows
 // (LIMITS: 99 drinks, 999 credit; a global credit code up to 100). Refused at
 // create, edit and redeem; what is stored or imported stays as it is.
 const test = require("node:test");

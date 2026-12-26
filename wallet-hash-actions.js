@@ -29,7 +29,7 @@
 
   const CONTAINER_OPTIONS = {
     className: "action-codes-notice card card--flat global-action-panel",
-    // After the header (P4.2): a direct <body> child, so the no-wallet CSS
+    // After the header: a direct <body> child, so the no-wallet CSS
     // (body > :not(#global-action-message)) keeps it visible.
     anchors: ["#wallet-header"],
   };
@@ -47,7 +47,7 @@
 
   // The no-wallet state is the only thing visible on the page (CSS hides
   // everything but #global-action-message), so it must offer a way out: a link
-  // to the start page and the wallets stored on this device (E3: none is
+  // to the start page and the wallets stored on this device (none is
   // opened automatically).
   function showNoWalletState(options) {
     const opts = options || {};

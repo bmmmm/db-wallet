@@ -1,4 +1,4 @@
-// P5.1: action-codes.js is the logic (no DOM); the panel lives in
+// action-codes.js is the logic (no DOM); the panel lives in
 // action-codes-ui.js. Create / edit / convert / delete are pure functions
 // (wallet, change) -> { wallet: next }: the input stays untouched and the
 // panel saves the result once (a local <-> global conversion used to save
@@ -45,7 +45,7 @@ test("createActionCode: local and global, input untouched", () => {
   assert.ok(made.key, "a local code has a key");
   assert.equal(made.amount, 3);
 
-  // Over 100 is refused, not clamped (E10/H4.2).
+  // Over 100 is refused, not clamped.
   assert.match(AC.createActionCode(wallet, { scope: "global", type: "g", amount: "150", label: "" }, 2000).error, /100/);
   const global = AC.createActionCode(wallet, { scope: "global", type: "g", amount: "100", label: "" }, 2000);
   assert.equal(snap(wallet), before);

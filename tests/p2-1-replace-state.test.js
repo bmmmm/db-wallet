@@ -1,4 +1,4 @@
-// P2.1: ac: bookings and hash imports replace the hash (history.replaceState)
+// ac: bookings and hash imports replace the hash (history.replaceState)
 // instead of assigning location.hash — no #ac:/#i2: entry stays in the session
 // history (Back can't re-book), and switchToUser runs once per import.
 // Driven through the real wallet.html boot (tests/wallet-page.js).

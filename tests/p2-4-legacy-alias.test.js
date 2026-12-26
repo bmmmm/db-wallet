@@ -1,4 +1,4 @@
-// P2.4: legacyIdToV2Id only aliases real legacy ids. A compact v2 id whose
+// legacyIdToV2Id only aliases real legacy ids. A compact v2 id whose
 // device key contains "-" (base64url, ~12 % of device keys) is not legacy.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -24,8 +24,8 @@ test("merge keeps an event whose id equals the would-be alias of an ab-cd id", (
   const w = makeEnv({ deviceKey: "ab-cd" });
   const I = w.dbWalletImportV2;
   const H = w.dbWalletHelpers;
-  // Before P2.4, "ab-cd.1" seeded the alias "ab.<hash53>" into the seen set,
-  // so a genuine remote event with that id was dropped as a duplicate.
+  // "ab-cd.1" must not seed the alias "ab.<hash53>" into the seen set: a
+  // genuine remote event with that id would be dropped as a duplicate.
   const fakeAlias = "ab." + H.hash53("ab-cd.1").toString(36);
   const merged = I.mergeEvents(
     [{ id: "ab-cd.1", t: "d", n: 1, ts: 1700000000000 }],

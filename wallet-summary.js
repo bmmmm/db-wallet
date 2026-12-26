@@ -302,7 +302,7 @@
   }
 
   // "2026-11-17 12:03 · 2 Getränke": one visible entry, for the history rows
-  // and the confirm dialogs (P4.4).
+  // and the confirm dialogs.
   function formatEntryText(e) {
     const n = countOf(e);
     let what;

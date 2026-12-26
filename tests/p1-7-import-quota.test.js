@@ -1,4 +1,4 @@
-// P1.7: the import reports a storage failure instead of claiming success.
+// The import reports a storage failure instead of claiming success.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { makeEnv } = require("./harness");
@@ -19,7 +19,7 @@ test("import into full storage ends with exactly one error message", () => {
   const res = I.importRemoteWallet(remoteWithEvents(200), {});
   assert.equal(w._alerts.length, 1, JSON.stringify(w._alerts));
   assert.ok(!w._alerts[0].includes("importiert ✅"), w._alerts[0]);
-  assert.equal(w.location.hash, "", "no routing to the wallet, import link dropped (P2.3)");
+  assert.equal(w.location.hash, "", "no routing to the wallet, import link dropped");
   assert.equal(res, null);
   assert.equal(w.localStorage.getItem("db-wallet:rita"), null);
 });

@@ -1,4 +1,4 @@
-// P5.5: tombstones ("xt" block) are written compactly — the minute as a running
+// Tombstones ("xt" block) are written compactly — the minute as a running
 // delta, id and ref as device index + seq — instead of two strings and the ms
 // time each (about 6 instead of about 34 bytes). A decoder that only knows
 // "xt" v1 would stop at the block and silently lose every tombstone, so a
@@ -12,7 +12,7 @@ const { makeEnv, plain } = require("./harness");
 const MIN = 60000;
 const T = Date.UTC(2026, 10, 1, 18, 0, 0);
 
-// The same wallet, encoded by the encoder before P5.5 (928f6a3: codec 2,
+// The same wallet, encoded by an old encoder (928f6a3: codec 2,
 // "xt" v1) — the backward-compatibility fixture.
 const OLD_EXPORT =
   "ZGJ3Av8CEAABAgMEBQYHCAkKCwwNDg8HZml4dHVyZQIEZGV2QQRkZXZCvL-gDgUACAlvbGQtZXZ0LTE8BAIAAQEAAAIBBAMBAbIBAgAFeHQBAwZkZXZBLjMGZGV2QS4yvK6awpk0BmRldkIuMgZkZXZBLjGHt-7DmTQGZGV2QS40CW9sZC1ldnQtMYCUysWZNHNwAQRkZXZBZHYBAQRkZXZBAIDaksKZNGNrAXj0TGM";
@@ -73,7 +73,7 @@ function resealed(w, bytes) {
   ]);
 }
 
-test("an export from before P5.5 (codec 2, xt v1) still imports, exact ms kept", () => {
+test("an old export (codec 2, xt v1) still imports, exact ms kept", () => {
   const w = makeEnv({ deviceKey: "devC" });
   const I = w.dbWalletImportV2;
   const bytes = w.dbWalletHelpers.base64UrlDecodeBytes(OLD_EXPORT);

@@ -30,7 +30,7 @@
     normalizeUserId,
   } = helpers;
 
-  // Import failures carry a machine-readable `code` (P2.3); tryImportFromHash
+  // Import failures carry a machine-readable `code`; tryImportFromHash
   // maps it through IMPORT_ERROR_MESSAGES instead of matching message text.
   function importError(code, message) {
     const e = new Error(message);
@@ -75,7 +75,7 @@
   }
 
   // Point the URL at `userId` (or drop the fragment for "") without a history
-  // entry or a hashchange (P2.1): the caller routes exactly once itself.
+  // entry or a hashchange: the caller routes exactly once itself.
   function replaceHash(userId) {
     const target = String(userId || "");
     if (helpers.replaceHashSilently && helpers.replaceHashSilently(target)) return;
@@ -115,7 +115,7 @@
     if (!legacyId.includes("-")) return null;
     // A compact v2 id is never legacy, even when its base64url device key
     // contains "-" (~12 % of keys): no alias, and no BigInt hash per event on
-    // every saveWallet merge (P2.4).
+    // every saveWallet merge.
     if (parseCompactEventId(legacyId)) return null;
     const device = extractLegacyDeviceKey(legacyId);
     const seq = hash53(legacyId);
@@ -351,7 +351,7 @@
     return idx >= 0 && idx < THEME_NAMES.length ? THEME_NAMES[idx] : null;
   }
 
-  // P5.5: an event id as the tombstone block ("xt" v2) writes it — the device
+  // An event id as the tombstone block ("xt" v2) writes it — the device
   // index + 1 and the seq when the id round-trips exactly through
   // parse/formatCompactEventId and its device is in the header table, else 0
   // and the id verbatim (legacy and migrated ids).
@@ -537,7 +537,7 @@
         for (let i = 0; i < count; i++) {
           let code;
           [code, offset] = readActionCodeEntry(bytes, offset, true);
-          // Global codes carry no key. Exports written before P1.3 contain an
+          // Global codes carry no key. Exports from before 2026-11-10 contain an
           // invented random key here (and lost the scope); drop it and
           // restore the scope so old exports import as proper global codes.
           delete code.key;
@@ -607,7 +607,7 @@
         if (xtVersion !== 1 && xtVersion !== 2) break;
         const [count, o9] = readVarUint(bytes, offset);
         offset = o9;
-        // v1: id and ref as strings, the exact ts in ms. v2 (P5.5): the minute
+        // v1: id and ref as strings, the exact ts in ms. v2: the minute
         // as a running delta (the first one absolute), then id and ref via
         // readIdRef; the ts decodes to the full minute.
         let tsMin = 0;
@@ -722,7 +722,7 @@
     ) {
       throw importError("corrupt", "Invalid v2 payload");
     }
-    // Codec 3 (P5.5) is codec 2 with compact tombstones ("xt" v2); the encoder
+    // Codec 3 is codec 2 with compact tombstones ("xt" v2); the encoder
     // writes 3 only when there are tombstones, so a decoder that knows only 2
     // refuses those exports cleanly instead of dropping every tombstone.
     if (bytes[3] !== 2 && bytes[3] !== 3) {
@@ -738,7 +738,7 @@
     // bytes), fnv1a64 over everything before it must match. Doing it here — not
     // in the extension loop — means a corrupt upstream tag/version byte (which
     // would make that loop break early) can't slip a corrupt payload through.
-    // Every payload needs the trailer (E9, H2.4): an i2u: link has no gzip
+    // Every payload needs the trailer: an i2u: link has no gzip
     // CRC, and a codec 2 link cut at a block boundary imported silently (an
     // edit without its "se" block counted twice, for good). Exports from
     // before 4c46261 (2026-06-21) carry no ck and get the same "truncated"
@@ -780,7 +780,7 @@
     };
 
     // optional extensions:
-    //  - tombstones ("xt", v1; v2 compact since P5.5)
+    //  - tombstones ("xt", v1; v2 compact)
     //  - action codes ("ac", v1/v2)
     //  - sync peer device id ("sp", v1)
     //  - device list ("dv", v1)
@@ -881,7 +881,7 @@
     }
 
     // Order events exactly as the balance fold does (compareEventsByTime: the
-    // minute, the root id, the id — P5.4), on the clamped tsMs the payload
+    // minute, the root id, the id), on the clamped tsMs the payload
     // carries. The order inside a minute no longer rests on the payload
     // position, but writing it canonically keeps the decoded sub-minute times in
     // that order. (Minute first keeps tsMin non-decreasing, so the minute
@@ -893,7 +893,7 @@
       ),
     );
 
-    // P5.5: tombstones write their ids compactly too, so a device that only
+    // Tombstones write their ids compactly too, so a device that only
     // appears in a tombstone id or ref joins the table (after the event devices).
     for (const t of tombstones) {
       for (const id of [t.id, t.ref]) {
@@ -941,7 +941,7 @@
       }
     }
 
-    // optional extension: tombstones ("xt", v2 — P5.5)
+    // optional extension: tombstones ("xt", v2)
     // Encoded FIRST among the extension blocks: blocks have no length prefix, so
     // an unknown block or block version (a newer app's export) stops the parse
     // where it is, and tombstones in front are never lost that way — a dropped
@@ -1085,8 +1085,8 @@
 
     // optional extension: deleted action codes ("dc", v1) — the newest 50 of
     // the deletion list (wallet.deletedActionCodes: id -> deletedAt ms; the
-    // wallet keeps up to 1000, the JSON backup all of them, H4.3), so an import
-    // on another device removes a code deleted here (E4). Written AFTER "gc"
+    // wallet keeps up to 1000, the JSON backup all of them), so an import
+    // on another device removes a code deleted here. Written AFTER "gc"
     // and BEFORE "ck" (covered by the checksum); an OLD decoder stops here and
     // only misses the deletions.
     let deletedCodes = null;
@@ -1156,7 +1156,7 @@
   function resolveUserIdForImport(remote) {
     const remoteWalletId =
       typeof remote.walletId === "string" ? remote.walletId : "";
-    // A reserved name is mapped first (H5.2), so the conflict check below
+    // A reserved name is mapped first, so the conflict check below
     // sees the name the wallet will really get.
     const remoteUserId = ensureNonReservedUserId(
       typeof remote.userId === "string" && remote.userId
@@ -1173,7 +1173,7 @@
         const existingWalletId = walletIdForUserId(userId);
         if (existingWalletId !== remoteWalletId) {
           // The walletId is unchecked here: the suffix goes through the
-          // name normalizer like every name ("<b>#x" made "anna-<b>#", H5.5).
+          // name normalizer like every name ("<b>#x" made "anna-<b>#").
           const suffix = remoteWalletId.slice(0, 4).toLowerCase();
           const named = normalizeUserId(`${userId}-${suffix}`).replace(/-+$/, "");
           userId = makeUniqueUserId(named || userId);
@@ -1237,7 +1237,7 @@
     // A "__proto__"/"constructor"/"prototype" deviceId is never a peer key;
     // fall back to the walletId-derived key like a missing deviceId.
     let peerKey = storage.isForbiddenMapKey(peerKeyRaw) ? "" : peerKeyRaw;
-    // The own export opened on this device is no sync partner (H5.3): the
+    // The own export opened on this device is no sync partner: the
     // sync line would show and turn red after 10 days.
     if (peerKey && peerKey === getDeviceKey()) return;
     if (!peerKey) {
@@ -1280,7 +1280,7 @@
       local.events,
       sanitizeImportedEvents(remote && remote.events),
     );
-    // Deletion lists first (E4): union the local and the remote one, then both
+    // Deletion lists first: union the local and the remote one, then both
     // code merges below skip every listed id — a code deleted on the exporting
     // device is removed here, and one deleted here stays deleted.
     let deleted = local.deletedActionCodes;
@@ -1706,7 +1706,7 @@
     // separately.
     const type = normalizeType(match.type) || "g";
 
-    // E10/H4.2: a code stored over the booking limit (made before the limit,
+    // A code stored over the booking limit (made before the limit,
     // or imported) stays stored but books nothing until it is edited.
     if (
       typeof actionCodesApi.codeAmountError === "function" &&

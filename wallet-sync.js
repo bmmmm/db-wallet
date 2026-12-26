@@ -16,7 +16,7 @@
     let bestPeer = null;
     let bestUpdatedAt = -1;
     // An older import stored this device itself as a partner (its own
-    // export opened here, H5.3): that entry never counts.
+    // export opened here): that entry never counts.
     const storageApi = window.dbWalletStorage;
     const ownKey =
       storageApi && typeof storageApi.getDeviceKey === "function" ? storageApi.getDeviceKey() : "";

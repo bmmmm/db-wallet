@@ -1,4 +1,4 @@
-// P1.4: the action-code panel always reads global codes from the current wallet.
+// The action-code panel always reads global codes from the current wallet.
 // Driven through the real panel (initActionCodesUi) on a fake DOM.
 const test = require("node:test");
 const assert = require("node:assert/strict");

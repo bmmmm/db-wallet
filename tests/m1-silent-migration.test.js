@@ -1,4 +1,4 @@
-// M1: a v1 wallet migrates silently on load (loadWallet), no dialog, no
+// A v1 wallet migrates silently on load (loadWallet), no dialog, no
 // button. loadWallet migrates in memory only; the migrated wallet lands in
 // storage with the next save (wallet.html saves right after the boot). The
 // ids stay deterministic (hash53 of the legacy id, migration.js), so two tabs

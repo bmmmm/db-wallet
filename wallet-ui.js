@@ -365,7 +365,7 @@
           // The panel hands over a changed copy (action-codes.js pure
           // functions); adopt it only when it was saved, so a refused save
           // leaves the shown wallet matching the stored one. The result goes
-          // back to the panel (H3.4): saveWallet has said what failed.
+          // back to the panel: saveWallet has said what failed.
           persistWallet: (next) => {
             if (!saveWallet(next)) return false;
             wallet = next;
@@ -379,7 +379,7 @@
     }
 
     // A save that is no booking (device pick, "passt", export): the raw
-    // view shows the saved wallet, so it follows (H5.4).
+    // view shows the saved wallet, so it follows.
     const saveAndShowRaw = (w) => {
       const ok = saveWallet(w);
       if (historyUi && typeof historyUi.refreshRaw === "function") historyUi.refreshRaw();
@@ -490,7 +490,7 @@
         },
         getWallet: () => wallet,
         getSummary,
-        // P4.4: the row actions; actionsCtx is set up further down, before
+        // The row actions; actionsCtx is set up further down, before
         // any click can reach these.
         onEditEntry: (root, values) =>
           actionsApi ? actionsApi.editEntry(actionsCtx, root, values) : false,
@@ -567,7 +567,7 @@
         }
       }
 
-      // What was open for the old wallet goes (H3.1): a question, the edit
+      // What was open for the old wallet goes: a question, the edit
       // form, the pay options, the credit form and the typed amount. Not in
       // handleWalletReloaded — the storage event of the same wallet keeps them.
       if (typeof helpers.cancelConfirm === "function") helpers.cancelConfirm();
@@ -595,7 +595,7 @@
     function handleGlobalActionHash(hash) {
       if (isDuplicateGlobalActionHash(hash)) {
         // A second tap within the window: booked once, and the code leaves
-        // the address bar here too (H3.3) — left there, the same link would
+        // the address bar here too — left there, the same link would
         // fire no hashchange any more and a reload would ask again.
         helpers.notify("Dieser Code wurde gerade schon angewendet.");
         replaceHashSilently(userId);
@@ -617,7 +617,7 @@
 
       const action = actionApi.globalPayloadAction(payload);
       if (!action) {
-        // Decodes, but over the code limit (E10/H4.2: 100 drinks).
+        // Decodes, but over the code limit (100 drinks).
         const why =
           typeof actionApi.codeAmountError === "function"
             ? actionApi.codeAmountError("global", payload.t, payload.n)
@@ -681,10 +681,10 @@
     let handlingHash = false;
     // The newest hash that arrived while one was still being handled (an
     // import decompresses asynchronously): it runs right after, instead of
-    // being dropped (H6.2). Kept as text — the running import rewrites the
+    // being dropped. Kept as text — the running import rewrites the
     // address bar silently, so the fragment can't be read back later.
     let pendingHash = null;
-    // Set once the wallet was deleted in another tab (enterRemovedState, H3.7).
+    // Set once the wallet was deleted in another tab (enterRemovedState).
     let walletRemoved = false;
     async function handleHashChange() {
       // Deleted elsewhere: the no-wallet listener reloads into a fresh boot.
@@ -760,7 +760,7 @@
     };
 
     // The field as typed: bookDrink checks it like the edit and credit
-    // forms do (whole positive numbers only, H5.1).
+    // forms do (whole positive numbers only).
     function getAmount() {
       return elAmount.value;
     }
@@ -775,7 +775,7 @@
       }
     }
 
-    // P4.6: the pay button settles every open drink, so it says how many;
+    // The pay button settles every open drink, so it says how many;
     // nothing open, nothing to pay.
     function updatePayButton(unpaid) {
       if (!btnPayToday) return;
@@ -788,7 +788,7 @@
       return !!payOptions && payOptions.style.display === "flex";
     }
 
-    // P4.3: the credit form under the pay options (hidden by style.css, so
+    // The credit form under the pay options (hidden by style.css, so
     // an inline "" counts as closed).
     function creditFormOpen() {
       return !!creditForm && creditForm.style.display === "flex";
@@ -826,7 +826,7 @@
       elTotal.textContent = summary.total;
       elUnpaid.textContent = summary.unpaid;
       updatePayButton(summary.unpaid);
-      // P4.2: all three stats always show (a card hiding at 0 made the
+      // All three stats always show (a card hiding at 0 made the
       // booking buttons jump after the first booking).
       if (elCredit) elCredit.textContent = summary.credit;
 
@@ -865,7 +865,7 @@
     // fires in the tab that wrote it, so there is no feedback loop).
     //
     // A delete there (the start page's "Löschen") leaves this page in the
-    // no-wallet state (H3.7): the old view showed 0/0/0 and the next booking
+    // no-wallet state: the old view showed 0/0/0 and the next booking
     // re-created the wallet empty. The name leaves the address bar so a
     // reload doesn't create it either, and saveWallet refuses it from now on.
     function enterRemovedState() {
@@ -895,7 +895,7 @@
       reloadFromStorage();
     });
     // A page restored from the back/forward cache missed every storage event
-    // while it was frozen (H2.2): read the wallet again.
+    // while it was frozen: read the wallet again.
     window.addEventListener("pageshow", (e) => {
       if (e && e.persisted) reloadFromStorage();
     });
@@ -918,8 +918,8 @@
             if (actionCodesUi) actionCodesUi.refresh();
           },
           onStateChanged: handleWalletStateChange,
-          // Errors and notices go to the status line (P4.1), questions to
-          // the shared dialog (P4.3; a Promise of the answer).
+          // Errors and notices go to the status line, questions to
+          // the shared dialog (a Promise of the answer).
           dialogAlert: (msg) => helpers.notify(msg, { kind: "error" }),
           notify: (msg, opts) => helpers.notify(msg, opts),
           dialogConfirm: (msg, opts) => helpers.confirmDialog(msg, opts),
@@ -955,7 +955,7 @@
         if (btnPay) btnPay.style.display = "none";
         if (btnUndo) btnUndo.style.display = "none";
         if (btnDrink) btnDrink.style.display = "none";
-        // The focus was on "Bezahlen", which just disappeared (P4.9).
+        // The focus was on "Bezahlen", which just disappeared.
         focusEl(btnPayToday && !btnPayToday.disabled ? btnPayToday : btnCredit);
       } else {
         // Cancel/collapse the payment flow -> reset the UI

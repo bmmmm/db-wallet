@@ -26,7 +26,7 @@
         <script src="theme.js"></script>
     </head>
     <body>
-        <!-- P4.2: compact header — title, page links, who and which device. -->
+        <!-- Compact header — title, page links, who and which device. -->
         <header id="wallet-header" class="wallet-header">
             <div class="header-bar">
                 <h1>dein Getränke-Wallet 🥤</h1>
@@ -39,13 +39,13 @@
                 <span class="wallet-who">
                     Nutzer:in: <strong id="uid"></strong>
                 </span>
-                <!-- Filled by wallet-device-ui.js (P4.7: labelled). -->
+                <!-- Filled by wallet-device-ui.js (labelled). -->
                 <div id="device-symbol-selector" class="device-selector"></div>
             </div>
         </header>
 
         <main id="wallet-main">
-            <!-- P4.2: fixed three-column stat row; no card hides at 0. -->
+            <!-- Fixed three-column stat row; no card hides at 0. -->
             <div class="stat-panel" role="group" aria-labelledby="stats-title">
                 <h2 id="stats-title" class="visually-hidden">Stand</h2>
                 <div class="stat panel">
@@ -79,7 +79,7 @@
                     <button id="btn-credit" aria-expanded="false" aria-controls="credit-form">Guthaben aufladen 💰</button>
                     <button id="btn-pay-cancel">Bezahlen abbrechen</button>
                 </div>
-                <!-- P4.3: credit amount inline instead of prompt(). -->
+                <!-- Credit amount inline instead of prompt(). -->
                 <form id="credit-form" class="credit-form" novalidate>
                     <label for="credit-amount">Guthaben (Getränke):</label>
                     <input id="credit-amount" type="number" min="1" max="999" value="10" inputmode="numeric" enterkeyhint="done" />
@@ -117,7 +117,7 @@
                         </div>
                     </div>
 
-                    <!-- P4.4: Historie = one row per visible entry (newest first). -->
+                    <!-- Historie = one row per visible entry (newest first). -->
                     <ol id="history-list" class="history-list card" aria-label="Historie" tabindex="-1"></ol>
                     <pre id="history" class="card">Noch keine Drinks geloggt. ✨</pre>
                 </div>
@@ -128,7 +128,7 @@
                 <div id="action-codes-body" class="action-codes-body"></div>
             </details>
 
-            <!-- P4.7: shown only once there is a sync partner (wallet-sync-ui.js). -->
+            <!-- Shown only once there is a sync partner (wallet-sync-ui.js). -->
             <section id="sync-status-line" class="sync-line panel" aria-labelledby="sync-title">
                 <h2 id="sync-title" class="visually-hidden">Sync</h2>
             </section>
@@ -189,7 +189,7 @@
             </details>
         </main>
 
-        <!-- P4.3: the one confirm dialog (wallet-helpers.js confirmDialog). -->
+        <!-- The one confirm dialog (wallet-helpers.js confirmDialog). -->
         <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-text">
             <p id="confirm-text" class="confirm-text"></p>
             <div class="confirm-buttons">
@@ -198,7 +198,7 @@
             </div>
         </dialog>
 
-        <!-- Status line (P4.1): notices instead of alert(), see wallet-helpers.js notify. -->
+        <!-- Status line: notices instead of alert(), see wallet-helpers.js notify. -->
         <div id="status-line" class="status-line">
             <span id="status-text" class="status-text" role="status"></span>
             <button id="status-action" class="status-action" type="button" hidden></button>

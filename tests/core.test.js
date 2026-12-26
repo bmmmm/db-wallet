@@ -137,7 +137,7 @@ test("two tabs: action code created in tab A survives a stale save in tab B", ()
   assert.equal(reloaded.actionCodes[0].label, "A");
 });
 
-// H2.2: the reconcile in saveWallet keeps the newer copy of a code or device,
+// The reconcile in saveWallet keeps the newer copy of a code or device,
 // not the saving tab's. A stale tab (a missed storage event, the bfcache) must
 // not bring back a rotated key — the revoked QR would book again.
 test("two tabs: a key rotation in tab A survives a stale booking in tab B", () => {

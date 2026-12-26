@@ -15,7 +15,7 @@
   } = storage;
   const { dateStrFromTimestamp } = summaryApi;
 
-  // E5: limits of one booking (wallet-helpers.js, shared with the action codes).
+  // Limits of one booking (wallet-helpers.js, shared with the action codes).
   const LIMITS = helpers.BOOKING_LIMITS;
   const OTHER_WALLET_OPEN = "Inzwischen ist ein anderes Wallet offen — nichts geändert.";
   const SAVE_FAILED_MESSAGE =
@@ -31,13 +31,13 @@
     return `Offen: ${summary ? summary.unpaid : 0}`;
   }
 
-  // Success notices go to the status line (P4.1); errors keep going through
+  // Success notices go to the status line; errors keep going through
   // ctx.dialogAlert, which wallet-ui.js also routes there.
   function notify(ctx, text, opts) {
     if (typeof ctx.notify === "function") ctx.notify(text, opts);
   }
 
-  // A refused save: after a reset in another tab only a reload helps (P1.9),
+  // A refused save: after a reset in another tab only a reload helps,
   // otherwise storage is full or blocked.
   function reportSaveFailure(ctx) {
     const why = storage.getLastSaveError();
@@ -45,7 +45,7 @@
       storage.notifyWalletReplaced();
       return;
     }
-    // saveWallet has said it: deleted in another tab (H3.7).
+    // saveWallet has said it: deleted in another tab.
     if (why === "removed") return;
     ctx.dialogAlert(SAVE_FAILED_MESSAGE);
   }
@@ -119,7 +119,7 @@
   }
 
   function bookDrink(ctx) {
-    // Whole positive numbers only, like the edit and credit forms (H5.1):
+    // Whole positive numbers only, like the edit and credit forms:
     // "0", "-5", "1e2" or "2.5" used to book 1 or 2 without a word.
     const n = parseCount(ctx.getAmount());
     if (!n) {
@@ -133,8 +133,8 @@
     }
     const userId = ctx.getUserId();
     const book = () => {
-      // During the question the page may have switched to another wallet
-      // (H3.1): the amount was meant for this one.
+      // During the question the page may have switched to another wallet:
+      // the amount was meant for this one.
       if (ctx.getUserId() !== userId) {
         notify(ctx, OTHER_WALLET_OPEN);
         return false;
@@ -257,7 +257,7 @@
     return true;
   }
 
-  // P4.3: the amount comes from the credit form (#credit-amount). Returns
+  // The amount comes from the credit form (#credit-amount). Returns
   // true when booked; on false the form stays open with the error shown.
   function bookCredit(ctx, amountValue) {
     const n = parseCount(amountValue);
@@ -299,7 +299,7 @@
   }
 
   function doReset(ctx, wallet, userId) {
-    // Reset = a new wallet under the same name (E2): a fresh walletId, so an
+    // Reset = a new wallet under the same name: a fresh walletId, so an
     // export taken before the reset no longer merges into it (it imports as a
     // separate wallet) and local action-code QRs bound to the old walletId stop
     // working. The per-device seq counters carry over (bumped past every old
@@ -308,7 +308,7 @@
     storage.ensureDeviceSeq(wallet);
     const seq = Object.assign({}, wallet.seq || {});
     // Another tab may have booked meanwhile: its ids are in the stored log, not
-    // in this tab's copy (H2.6). Carry the higher counter of both.
+    // in this tab's copy. Carry the higher counter of both.
     const stored = storage.loadWallet(wallet.userId);
     if (stored) {
       storage.ensureDeviceSeq(stored);
@@ -328,7 +328,7 @@
       globalActionCodes: [],
     };
     // The only intentional walletId switch: saveWallet refuses a walletId that
-    // differs from the persisted one unless told so (stale-tab guard, P1.9),
+    // differs from the persisted one unless told so (stale-tab guard),
     // and with the flag it overwrites without reconciling. The stored wallet
     // is replaced, never removed first: if the write fails (storage full) the
     // old wallet stays both on disk and in this tab.
@@ -347,7 +347,7 @@
     return true;
   }
 
-  // P4.4: deletes one history entry by its root id (the row's target, not a
+  // Deletes one history entry by its root id (the row's target, not a
   // typed position): a tombstone on the root, so the delete covers every edit
   // of it and wins over a concurrent edit elsewhere.
   function deleteEntry(ctx, rootId) {
@@ -390,7 +390,7 @@
     );
   }
 
-  // P4.3/P4.4: edits one entry from the row's form: values.date
+  // Edits one entry from the row's form: values.date
   // ("YYYY-MM-DD", from <input type="date">) and values.amount (not for a
   // pay). Returns true when saved (or nothing changed); on false the form
   // stays open and the error is shown.
@@ -462,7 +462,7 @@
         ctx.dialogAlert("Ungültige Menge.");
         return false;
       }
-      // The same limits as a new booking (E5).
+      // The same limits as a new booking.
       const limit =
         target.t === "d" ? LIMITS.drinkMax : target.t === "g" ? LIMITS.creditMax : 0;
       if (limit && parsed > limit) {
@@ -483,7 +483,7 @@
     // additive and leaves unpaid/credit untouched; if the replacement at the
     // new ts gives other numbers than the same replacement at the old ts, the
     // new date crossed a pay. Both carry the NEW amount: with the old one a
-    // date+amount edit slipped past a pay that settles nothing (H3.6).
+    // date+amount edit slipped past a pay that settles nothing.
     //
     // Drop the WHOLE root chain (not just the visible id) and give the probe
     // event supersedes=root, otherwise an earlier replacement of the same entry

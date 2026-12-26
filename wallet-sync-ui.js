@@ -15,7 +15,7 @@
   let btnSyncReset = null;
   let btnGoExport = null;
 
-  // P4.7: the line is only shown once there is something to show — a sync
+  // The line is only shown once there is something to show — a sync
   // partner, i.e. after the first import from another device. A fresh wallet
   // (or one that was only exported) has no partner and no line.
   function setVisible(line, visible) {
@@ -36,7 +36,7 @@
     if (!opts || !line) return;
     syncStatusLine = line;
 
-    // Not a live region (P4.1): it is rebuilt on every render, which would
+    // Not a live region: it is rebuilt on every render, which would
     // re-announce the whole timeline; the status line (#status-text) speaks.
     const body = makeEl("div", "sync-body");
     const syncLeft = makeEl("div", "sync-main");

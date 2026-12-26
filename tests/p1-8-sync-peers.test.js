@@ -1,4 +1,4 @@
-// P1.8: syncPeers hardened against "__proto__" peer keys.
+// syncPeers hardened against "__proto__" peer keys.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { makeEnv } = require("./harness");
@@ -53,7 +53,7 @@ test("an import records only what the sync line reads", () => {
   assert.equal(peer.commonEventCount, 1);
 });
 
-// H5.3: opening the own export on the same device adds no sync partner (the
+// Opening the own export on the same device adds no sync partner (the
 // sync line would show and turn red after 10 days); an old state that stored
 // one is ignored by pickActivePeer.
 test("the own export is no sync partner", () => {

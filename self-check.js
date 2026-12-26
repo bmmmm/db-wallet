@@ -123,7 +123,7 @@
   }
 
   // qrcodegen.js is no page script: helpers.loadQrLibrary appends it on first
-  // use (P5.6). Then one QR on a canvas.
+  // use. Then one QR on a canvas.
   async function checkQr() {
     const H = window.dbWalletHelpers;
     const lib = await H.loadQrLibrary();

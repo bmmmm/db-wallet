@@ -1,4 +1,4 @@
-// P1.5: re-point `supersedes` on migration and import (plan Anhang A5).
+// Re-point `supersedes` on migration and import.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { makeEnv } = require("./harness");
@@ -14,7 +14,7 @@ function legacyEvents() {
   ];
 }
 
-test("A5: migrating a v1 wallet with an edit keeps the total", () => {
+test("migrating a v1 wallet with an edit keeps the total", () => {
   const w = makeEnv();
   const wallet = { userId: "eve", v: 1, events: legacyEvents() };
   assert.equal(w.dbWalletSummary.computeSummary(wallet).total, 2);
@@ -41,7 +41,7 @@ test("import: a legacy edit into an already migrated wallet keeps the total", ()
   assert.equal(w.dbWalletSummary.computeSummary(built.wallet).total, 2);
 });
 
-// H2.1: the edit order depends on the id alone. The binary codec does not carry
+// The edit order depends on the id alone. The binary codec does not carry
 // `oid`, so a migrated v1 edit (its seq is a hash, about 2^52) arrives on
 // another device as a plain compact id — it must rank there as it does here.
 const { plain } = require("./harness");
@@ -74,7 +74,7 @@ function editExportImport(legacy) {
   return { a, b, root, uid, onA: unpaid(a, SA.loadWallet("vera")), onB: unpaid(b, b.dbWalletStorage.loadWallet(uid)) };
 }
 
-test("H2.1: a new edit of a migrated v1 edit wins on both devices after a binary export", () => {
+test("a new edit of a migrated v1 edit wins on both devices after a binary export", () => {
   const r = editExportImport((i) => `legacydev-${T + i * 60000}-r${i}`);
   assert.equal(r.onA, 1, "A shows its own edit");
   assert.equal(r.onB, 1, "B shows the same edit");
@@ -85,7 +85,7 @@ test("H2.1: a new edit of a migrated v1 edit wins on both devices after a binary
   assert.equal(unpaid(r.b, SB.loadWallet(r.uid)), 2);
 });
 
-test("H2.1: the rare migrated edit whose hash seq lies below 2^40 ranks alike on both devices", () => {
+test("the rare migrated edit whose hash seq lies below 2^40 ranks alike on both devices", () => {
   const H = makeEnv().dbWalletHelpers;
   // Find a legacy id whose hash53 lies below 2^40 (about one in 8192).
   let low = null;
@@ -97,7 +97,7 @@ test("H2.1: the rare migrated edit whose hash seq lies below 2^40 ranks alike on
   assert.equal(r.onA, r.onB, "both devices pick the same edit");
 });
 
-test("H2.1: an imported edit with a seq from 2^40 up does not block a local edit", () => {
+test("an imported edit with a seq from 2^40 up does not block a local edit", () => {
   const b = makeEnv({ deviceKey: "devB" });
   const I = b.dbWalletImportV2;
   const S = b.dbWalletStorage;
@@ -110,7 +110,7 @@ test("H2.1: an imported edit with a seq from 2^40 up does not block a local edit
   assert.equal(unpaid(b, S.loadWallet(uid)), 1, "the local edit wins");
 });
 
-test("H2.1: a v1 id carrying this device's key does not lift the counter to the hash seq", () => {
+test("a v1 id carrying this device's key does not lift the counter to the hash seq", () => {
   const storage = v1WithEdit((i) => `devA-${T + i * 60000}-r${i}`);
   const a = makeEnv({ storage, deviceKey: "devA" });
   const S = a.dbWalletStorage;
@@ -120,7 +120,7 @@ test("H2.1: a v1 id carrying this device's key does not lift the counter to the 
   assert.ok(seq < 100, `the next own id stays small, got ${seq}`);
 });
 
-test("H2.1: a migrated delete with this device's key is not the newest own event", () => {
+test("a migrated delete with this device's key is not the newest own event", () => {
   const { makeStorage } = require("./harness");
   const legacy = (i) => `devA-${T + i * 60000}-r${i}`;
   const storage = makeStorage();

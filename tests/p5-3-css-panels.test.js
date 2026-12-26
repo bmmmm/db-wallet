@@ -1,4 +1,4 @@
-// P5.3: the card look is defined once. .panel (raised, --panel background)
+// The card look is defined once. .panel (raised, --panel background)
 // and .card (inset, --bg background; .card--flat without the shadow) carry
 // border, radius and shadow; the components keep only size and spacing, and
 // no rule has to switch the look off again inside a panel. The update notice

@@ -1,4 +1,4 @@
-// P5.6: wallet.html no longer loads qrcodegen.js (35 KB) on every visit. The
+// wallet.html no longer loads qrcodegen.js (35 KB) on every visit. The
 // export QR and the action-code panel load it on first use
 // (helpers.loadQrLibrary), and the panel draws its QR cards only while its
 // <details> is open. The file stays precached and deployed (offline).

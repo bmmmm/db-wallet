@@ -1,4 +1,4 @@
-// O3.1: an import that meets the P1.9 save lock (wallet reset in another tab)
+// An import that meets the stale-tab guard (wallet reset in another tab)
 // must not report "storage full". The JSON import on index.html built the
 // wallet before awaiting the mode dialog, so a reset during the dialog made
 // the save fail with the generic storage message.
