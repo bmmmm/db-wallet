@@ -51,31 +51,8 @@
     return randomChars("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", len);
   }
 
-  function base64UrlFromBinary(binary) {
-    return btoa(binary)
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=+$/g, "");
-  }
-
   function randomWalletId(bytesLen = 12) {
-    const bytes = new Uint8Array(bytesLen);
-    crypto.getRandomValues(bytes);
-
-    let binary = "";
-    for (let i = 0; i < bytes.length; i++) {
-      binary += String.fromCharCode(bytes[i]);
-    }
-    return base64UrlFromBinary(binary);
-  }
-
-  function base64UrlEncode(str) {
-    const bytes = encoder.encode(str);
-    let binary = "";
-    for (let i = 0; i < bytes.length; i++) {
-      binary += String.fromCharCode(bytes[i]);
-    }
-    return base64UrlFromBinary(binary);
+    return base64UrlEncodeBytes(crypto.getRandomValues(new Uint8Array(bytesLen)));
   }
 
   function base64UrlEncodeBytes(bytes) {
@@ -83,19 +60,14 @@
     for (let i = 0; i < bytes.length; i++) {
       binary += String.fromCharCode(bytes[i]);
     }
-    return base64UrlFromBinary(binary);
+    return btoa(binary)
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/g, "");
   }
 
-  function base64UrlDecode(str) {
-    const padLen = (4 - (str.length % 4)) % 4;
-    const padded = str + "=".repeat(padLen);
-    const base = padded.replace(/-/g, "+").replace(/_/g, "/");
-    const binary = atob(base);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    return decoder.decode(bytes);
+  function base64UrlEncode(str) {
+    return base64UrlEncodeBytes(encoder.encode(str));
   }
 
   function base64UrlDecodeBytes(str) {
@@ -108,6 +80,10 @@
       bytes[i] = binary.charCodeAt(i);
     }
     return bytes;
+  }
+
+  function base64UrlDecode(str) {
+    return decoder.decode(base64UrlDecodeBytes(str));
   }
 
   async function gzipCompress(bytes) {

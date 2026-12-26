@@ -122,6 +122,10 @@
     return `${device}.${seq.toString(36)}`;
   }
 
+  function allIdsCompact(events) {
+    return events.every((e) => !!parseCompactEventId(e && e.id));
+  }
+
   function mergeEvents(localEvents, remoteEvents) {
     const merged = [];
     const seen = new Set();
@@ -847,12 +851,7 @@
       // decoder rebuilds it as "dev.1", silently rewriting the id and breaking
       // dedup / supersedes matching. When it doesn't round-trip, fall through to
       // the verbatim string-id path below (parsed stays null).
-      const parsedRaw = parseCompactEventId(id);
-      const parsed =
-        parsedRaw &&
-        formatCompactEventId(parsedRaw.deviceKey, parsedRaw.seq) === id
-          ? parsedRaw
-          : null;
+      const parsed = compactIdParts(id);
       if (parsed && !deviceKeyToIndex.has(parsed.deviceKey)) {
         deviceKeyToIndex.set(parsed.deviceKey, deviceKeys.length);
         deviceKeys.push(parsed.deviceKey);
@@ -1353,11 +1352,7 @@
     // migrate again on every read. migrateV1toV2 is idempotent for
     // already-compact ids and re-points the tombstone refs of the events it
     // migrates.
-    const allCompactBefore = local.events.every((e) => {
-      const id = e && typeof e.id === "string" ? e.id : "";
-      return !!parseCompactEventId(id);
-    });
-    if (!allCompactBefore && typeof window.dbWalletMigrateV1toV2 === "function") {
+    if (!allIdsCompact(local.events) && typeof window.dbWalletMigrateV1toV2 === "function") {
       try {
         window.dbWalletMigrateV1toV2(local);
       } catch (e) {
@@ -1401,11 +1396,7 @@
       console.warn("db-wallet: import legacy-ref remap failed", e);
     }
 
-    const allCompact = local.events.every((e) => {
-      const id = e && typeof e.id === "string" ? e.id : "";
-      return !!parseCompactEventId(id);
-    });
-    local.v = allCompact ? (local.v < 2 ? 2 : local.v) : 1;
+    local.v = allIdsCompact(local.events) ? (local.v < 2 ? 2 : local.v) : 1;
 
     // sync status tracking (local-only)
     try {
