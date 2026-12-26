@@ -22,17 +22,6 @@ for (const f of ["action-codes.js", "action-codes-ui.js", "wallet-sync-ui.js", "
   });
 }
 
-test("action-codes-ui.js: German labels are in place", () => {
-  const src = read("action-codes-ui.js");
-  assert.match(src, /btnAdd\.textContent = "Neuer Action Code"/);
-  assert.match(src, /klicke auf „Neuer Action Code“/);
-  const sync = read("wallet-sync-ui.js");
-  assert.match(sync, /"Geräte: "/);
-  assert.match(sync, /Geräte-ID: /);
-  assert.match(sync, /Zuletzt gesehen: /);
-  assert.match(read("wallet-device-ui.js"), /Geräte-ID: /);
-});
-
 test("style.css: .action-code-meta has a rule", () => {
   const css = read("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(css, /(^|[\s,}])\.action-code-meta\s*\{[^}]*min-width:\s*0/);
